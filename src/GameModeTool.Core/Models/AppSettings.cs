@@ -21,7 +21,7 @@ public sealed class HudSettings
     public double Opacity { get; set; } = 0.90;
     public bool IsCompactMode { get; set; } = false;
     public bool AlwaysOnTop { get; set; } = true;
-    public int TopMostEnforceIntervalMs { get; set; } = 1500;
+    public int TopMostEnforceIntervalMs { get; set; } = 1000;
     public bool SnapToScreenEdges { get; set; } = true;
     public bool ClickThroughLocked { get; set; } = false;
     public bool ShowSystemMetrics { get; set; } = true;

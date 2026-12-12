@@ -107,10 +107,10 @@ public sealed class GameOptimizerService
             }
         }
 
-        // 5. Trim working set memory of background processes.
+        // 5. Trim working set memory of background processes (excluding games & anti-cheat services).
         if (settings.Optimization.TrimBackgroundMemory)
         {
-            result.TrimmedProcessCount = TrimBackgroundProcessMemory();
+            result.TrimmedProcessCount = TrimBackgroundProcessMemory(settings.Optimization.WatchedGameProcesses);
             result.Logs.Add($"백그라운드 프로세스 {result.TrimmedProcessCount}개 메모리 정리 완료");
         }
 
@@ -229,18 +229,42 @@ public sealed class GameOptimizerService
         }
     }
 
-    private static int TrimBackgroundProcessMemory()
+    private static readonly HashSet<string> AntiCheatProtectedProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "vgc", "vgtray", "RiotClientServices", "RiotClientUx", "RiotClientCrashHandler",
+        "EasyAntiCheat", "EasyAntiCheat_EOS", "EasyAntiCheat_Setup",
+        "BEService", "BEDaisy", "BattlEye",
+        "FACEITService", "faceitclient",
+        "GameMon", "GameMon64", "GameMon.des", "npggNT", "npggNT64",
+        "xhunter1", "xspirit", "xxd-0.xem", "Wellbia",
+        "PnkBstrA", "PnkBstrB",
+        "SGuard64", "SGuardSvc64", "ACE-Tray", "ACE-Guard",
+        "mhyprot2", "HoYoKProtect",
+        "dwm", "csrss", "lsass", "smss", "wininit", "winlogon", "services", "System"
+    };
+
+    private static int TrimBackgroundProcessMemory(IReadOnlyList<string> watchedGames)
     {
         int trimmed = 0;
         int selfPid = Environment.ProcessId;
         IntPtr fgHwnd = Win32Interop.GetForegroundWindow();
         Win32Interop.GetWindowThreadProcessId(fgHwnd, out uint fgPid);
 
+        var excludedNames = new HashSet<string>(AntiCheatProtectedProcesses, StringComparer.OrdinalIgnoreCase);
+        foreach (var game in watchedGames)
+        {
+            if (!string.IsNullOrWhiteSpace(game))
+                excludedNames.Add(AiSessionMatcher.NormalizeProcessName(game));
+        }
+
         foreach (var proc in Process.GetProcesses())
         {
             try
             {
                 if (proc.Id == selfPid || proc.Id == (int)fgPid || proc.Id <= 4)
+                    continue;
+
+                if (excludedNames.Contains(proc.ProcessName))
                     continue;
 
                 IntPtr handle = Win32Interop.OpenProcess(

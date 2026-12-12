@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Media;
 using GameModeTool.Core.Models;
+using GameModeTool.Core.Services;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
 
@@ -8,6 +9,12 @@ namespace GameModeTool.App.ViewModels;
 
 public sealed class HudViewModel : ObservableObject
 {
+    private static readonly WpfBrush BrushEmerald = CreateFrozenBrush(16, 185, 129);
+    private static readonly WpfBrush BrushAmber = CreateFrozenBrush(245, 158, 11);
+    private static readonly WpfBrush BrushCrimson = CreateFrozenBrush(239, 68, 68);
+    private static readonly WpfBrush BrushSlate = CreateFrozenBrush(148, 163, 184);
+    private static readonly WpfBrush BrushCyan = CreateFrozenBrush(56, 189, 248);
+
     private bool _isGameModeActive;
     private bool _isRecording;
     private bool _isBusy;
@@ -18,7 +25,11 @@ public sealed class HudViewModel : ObservableObject
     private bool _showFrameTimeMs = true;
     private double _hudOpacity = 0.90;
     private string _recordingTimeText = "00:00";
-    private string _metricsSummary = "CPU 0%  ·  RAM 0%";
+    private string _metricsSummary = HudMetricsFormatter.FormatMetricsSummary(0, 0, null, null);
+    private string _cpuDisplayText = HudMetricsFormatter.FormatCpu(0);
+    private string _ramDisplayText = HudMetricsFormatter.FormatRam(0);
+    private string _gpuDisplayText = HudMetricsFormatter.FormatGpu(null, null);
+    private bool _hasGpuTelemetry;
     private double _currentFps;
     private double _frameTimeMs;
     private int _detectedAiCount;
@@ -26,6 +37,13 @@ public sealed class HudViewModel : ObservableObject
     private int _savedSessionCount;
     private string _toastMessage = string.Empty;
     private bool _isToastVisible;
+
+    private static WpfBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(WpfColor.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 
     public bool IsGameModeActive
     {
@@ -50,6 +68,7 @@ public sealed class HudViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(RecordButtonLabel));
                 OnPropertyChanged(nameof(StatusAccentBrush));
+                OnPropertyChanged(nameof(StatusLabel));
             }
         }
     }
@@ -126,18 +145,16 @@ public sealed class HudViewModel : ObservableObject
         }
     }
 
-    public string FpsDisplayText => CurrentFps >= 1
-        ? (ShowFrameTimeMs && FrameTimeMs > 0 ? $"{CurrentFps:F0} FPS · {FrameTimeMs:F1}ms" : $"{CurrentFps:F0} FPS")
-        : "-- FPS";
+    public string FpsDisplayText => HudMetricsFormatter.FormatFpsDisplay(CurrentFps, FrameTimeMs, ShowFrameTimeMs);
 
-    public string FpsCompactText => CurrentFps >= 1 ? $"{CurrentFps:F0}" : "--";
+    public string FpsCompactText => HudMetricsFormatter.FormatFpsCompact(CurrentFps);
 
     public WpfBrush FpsAccentBrush => CurrentFps switch
     {
-        >= 60 => new SolidColorBrush(WpfColor.FromRgb(16, 185, 129)),
-        >= 30 => new SolidColorBrush(WpfColor.FromRgb(245, 158, 11)),
-        >= 1 => new SolidColorBrush(WpfColor.FromRgb(239, 68, 68)),
-        _ => new SolidColorBrush(WpfColor.FromRgb(148, 163, 184))
+        >= 60 => BrushEmerald,
+        >= 30 => BrushAmber,
+        >= 1 => BrushCrimson,
+        _ => BrushSlate
     };
 
     public double HudOpacity
@@ -160,6 +177,54 @@ public sealed class HudViewModel : ObservableObject
     {
         get => _metricsSummary;
         set => SetProperty(ref _metricsSummary, value);
+    }
+
+    public string CpuDisplayText
+    {
+        get => _cpuDisplayText;
+        private set => SetProperty(ref _cpuDisplayText, value);
+    }
+
+    public string RamDisplayText
+    {
+        get => _ramDisplayText;
+        private set => SetProperty(ref _ramDisplayText, value);
+    }
+
+    public string GpuDisplayText
+    {
+        get => _gpuDisplayText;
+        private set => SetProperty(ref _gpuDisplayText, value);
+    }
+
+    public bool HasGpuTelemetry
+    {
+        get => _hasGpuTelemetry;
+        private set => SetProperty(ref _hasGpuTelemetry, value);
+    }
+
+    public void UpdateSystemMetrics(SystemMetrics metrics)
+    {
+        CpuDisplayText = HudMetricsFormatter.FormatCpu(metrics.CpuUsagePercent);
+        RamDisplayText = HudMetricsFormatter.FormatRam(metrics.RamUsagePercent);
+
+        if (metrics.GpuUsagePercent.HasValue)
+        {
+            HasGpuTelemetry = true;
+            GpuDisplayText = HudMetricsFormatter.FormatGpu(metrics.GpuUsagePercent, metrics.GpuTempCelsius);
+        }
+        else if (HasGpuTelemetry)
+        {
+            // Keep the GPU column visible if GPU telemetry was previously detected so
+            // transient nvidia-smi hiccups never collapse the HUD strip and shift buttons.
+            GpuDisplayText = HudMetricsFormatter.FormatGpu(null, null);
+        }
+
+        MetricsSummary = HudMetricsFormatter.FormatMetricsSummary(
+            metrics.CpuUsagePercent,
+            metrics.RamUsagePercent,
+            metrics.GpuUsagePercent,
+            metrics.GpuTempCelsius);
     }
 
     public int DetectedAiCount
@@ -216,15 +281,13 @@ public sealed class HudViewModel : ObservableObject
     public string LockGlyph => IsClickThroughLocked ? "🔓" : "🔒";
     public string StatusLabel => IsRecording ? "REC" : IsGameModeActive ? "GAME" : "IDLE";
 
-    public string AiBadgeText => DetectedAiCount > 0
-        ? $"AI {DetectedAiCount} ({DetectedAiMemoryMb:F0}MB)"
-        : "AI 0";
+    public string AiBadgeText => HudMetricsFormatter.FormatAiBadge(DetectedAiCount, DetectedAiMemoryMb);
 
     public WpfBrush StatusAccentBrush => IsRecording
-        ? new SolidColorBrush(WpfColor.FromRgb(239, 68, 68))
+        ? BrushCrimson
         : IsGameModeActive
-            ? new SolidColorBrush(WpfColor.FromRgb(16, 185, 129))
-            : new SolidColorBrush(WpfColor.FromRgb(56, 189, 248));
+            ? BrushEmerald
+            : BrushCyan;
 
     public ObservableCollection<DetectedAiSession> RunningSessions { get; } = new();
     public ObservableCollection<SavedAiSessionEntry> SavedSessions { get; } = new();

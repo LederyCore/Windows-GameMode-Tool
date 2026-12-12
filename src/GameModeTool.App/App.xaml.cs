@@ -529,11 +529,7 @@ public partial class App : WpfApp
 
             _hudViewModel.DetectedAiCount = detected.Count;
             _hudViewModel.DetectedAiMemoryMb = totalAiMb;
-
-            var gpuPart = metrics.GpuUsagePercent.HasValue
-                ? $"  ·  GPU {metrics.GpuUsagePercent:F0}% ({metrics.GpuTempCelsius:F0}°C)"
-                : string.Empty;
-            _hudViewModel.MetricsSummary = $"CPU {metrics.CpuUsagePercent:F0}%  ·  RAM {metrics.RamUsagePercent:F0}%{gpuPart}";
+            _hudViewModel.UpdateSystemMetrics(metrics);
         }
         catch
         {

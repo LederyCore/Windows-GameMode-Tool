@@ -21,9 +21,14 @@ public sealed class AiSessionController
         var processes = _inspector.SnapshotRunningProcesses(includeWorkingDirectory: false);
         var matched = AiSessionMatcher.MatchProcesses(processes, rules, Environment.ProcessId);
 
-        // Read PEB working directory only for matched sessions (fast & targeted).
+        // Read executable path / PEB working directory only for matched AI sessions (never games/anti-cheat).
         foreach (var session in matched)
         {
+            if (string.IsNullOrWhiteSpace(session.ExecutablePath))
+            {
+                session.ExecutablePath = _inspector.TryPopulateExecutablePath(session.Pid);
+            }
+
             if (session.RestoreStrategy == RestoreStrategy.TerminalCommand ||
                 session.Category == AiSessionCategory.CliAgent)
             {

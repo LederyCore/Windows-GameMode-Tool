@@ -20,6 +20,7 @@
     <StackPanel Margin="6">
         <!-- Main Floating HUD Bar -->
         <Border x:Name="MainHudBorder"
+                HorizontalAlignment="Left"
                 Background="{StaticResource HudGlassBrush}"
                 BorderBrush="{Binding StatusAccentBrush}"
                 BorderThickness="1.4"
@@ -44,12 +45,13 @@
                         </Style>
                     </StackPanel.Style>
 
-                    <!-- Drag Handle + Status Dot -->
+                    <!-- Drag Handle + Status Dot (fixed status label width) -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,8,0" Cursor="SizeAll"
                                 ToolTip="드래그하여 HUD 위치 이동">
                         <TextBlock Text="⋮⋮" Foreground="#64748B" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <Ellipse Width="8" Height="8" Fill="{Binding StatusAccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <TextBlock Text="{Binding StatusLabel}"
+                                   Width="32"
                                    Foreground="{Binding StatusAccentBrush}"
                                    FontWeight="Bold"
                                    FontSize="11"
@@ -57,7 +59,7 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
 
-                    <!-- Live FPS Counter Badge -->
+                    <!-- Live FPS Counter Badge (fixed width so digit changes never shift buttons) -->
                     <Border Background="#131D29"
                             BorderBrush="{Binding FpsAccentBrush}"
                             BorderThickness="1"
@@ -66,25 +68,73 @@
                             Margin="0,0,6,0"
                             Visibility="{Binding ShowFpsCounter, Converter={StaticResource BoolToVis}}"
                             ToolTip="실시간 DWM 프레임 레이트 (안티치트 안전 무인젝션 방식)">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Width" Value="144" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowFrameTimeMs}" Value="False">
+                                        <Setter Property="Width" Value="72" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <TextBlock Text="{Binding FpsDisplayText}"
                                    Foreground="{Binding FpsAccentBrush}"
                                    FontFamily="Consolas"
                                    FontWeight="Bold"
                                    FontSize="11.5"
+                                   TextAlignment="Center"
                                    VerticalAlignment="Center" />
                     </Border>
 
-                    <!-- System Metrics + AI Count Strip -->
+                    <!-- System Metrics + AI Count Strip (fixed column widths per metric) -->
                     <Border Background="#1B222D" CornerRadius="6" Padding="8,4" Margin="0,0,8,0"
                             Visibility="{Binding ShowMetrics, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding MetricsSummary}"
+                            <TextBlock Text="{Binding CpuDisplayText}"
+                                       Width="56"
                                        Foreground="#CBD5E1"
                                        FontFamily="Consolas"
                                        FontSize="11.5"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="  |  " Foreground="#475569" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Text="·"
+                                       Width="14"
+                                       TextAlignment="Center"
+                                       Foreground="#64748B"
+                                       FontFamily="Consolas"
+                                       FontSize="11.5"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding RamDisplayText}"
+                                       Width="56"
+                                       Foreground="#CBD5E1"
+                                       FontFamily="Consolas"
+                                       FontSize="11.5"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding HasGpuTelemetry, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="·"
+                                           Width="14"
+                                           TextAlignment="Center"
+                                           Foreground="#64748B"
+                                           FontFamily="Consolas"
+                                           FontSize="11.5"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding GpuDisplayText}"
+                                           Width="112"
+                                           Foreground="#CBD5E1"
+                                           FontFamily="Consolas"
+                                           FontSize="11.5"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="|"
+                                       Width="16"
+                                       TextAlignment="Center"
+                                       Foreground="#475569"
+                                       FontSize="11"
+                                       VerticalAlignment="Center" />
                             <TextBlock Text="{Binding AiBadgeText}"
+                                       Width="118"
                                        Foreground="#F59E0B"
                                        FontFamily="Consolas"
                                        FontWeight="SemiBold"
@@ -129,6 +179,7 @@
                     <Button x:Name="RecordBtn"
                             Content="{Binding RecordButtonLabel}"
                             Click="OnRecordClick"
+                            MinWidth="80"
                             Margin="0,0,5,0"
                             ToolTip="GPU 가속 FFmpeg 영상 녹화 시작 / 중지">
                         <Button.Style>
@@ -196,14 +247,19 @@
                     <Ellipse Width="7" Height="7" Fill="{Binding StatusAccentBrush}"
                              VerticalAlignment="Center" Margin="0,0,5,0" />
 
-                    <Border Background="#131D29"
+                    <Border Width="64"
+                            Background="#131D29"
                             BorderBrush="{Binding FpsAccentBrush}"
                             BorderThickness="1"
                             CornerRadius="5"
                             Padding="5,2"
                             Margin="0,0,5,0"
                             Visibility="{Binding ShowFpsCounter, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Foreground="{Binding FpsAccentBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11">
+                        <TextBlock Foreground="{Binding FpsAccentBrush}"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="11"
+                                   TextAlignment="Center">
                             <Run Text="{Binding FpsCompactText, Mode=OneWay}" /><Run Text=" FPS" FontSize="9.5" />
                         </TextBlock>
                     </Border>
@@ -229,6 +285,7 @@
                     <Button Content="{Binding RecordButtonLabel}"
                             Click="OnRecordClick"
                             Style="{StaticResource HudButtonStyle}"
+                            MinWidth="74"
                             Padding="7,4" Margin="0,0,4,0"
                             ToolTip="녹화 시작/중지" />
 
@@ -263,6 +320,8 @@
                 HorizontalAlignment="Left"
                 Visibility="{Binding IsToastVisible, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding ToastMessage}"
+                       MaxWidth="640"
+                       TextTrimming="CharacterEllipsis"
                        Foreground="#E2E8F0"
                        FontSize="12"
                        FontWeight="Medium" />

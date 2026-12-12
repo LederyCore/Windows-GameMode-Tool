@@ -19,11 +19,10 @@ public sealed class ProcessInspector
                 wmiMap.TryGetValue(pid, out var meta);
 
                 string? exePath = meta.ExecutablePath;
-                if (string.IsNullOrWhiteSpace(exePath))
-                {
-                    try { exePath = proc.MainModule?.FileName; }
-                    catch { /* Access denied for elevated/system processes */ }
-                }
+                // Intentionally avoid proc.MainModule here: calling MainModule opens every process
+                // with PROCESS_VM_READ, which kernel anti-cheats (Vanguard, EAC, BattlEye, etc.)
+                // inspect and flag. WMI metadata provides ExecutablePath passively without touching
+                // game or anti-cheat process handles.
 
                 string? cwd = null;
                 if (includeWorkingDirectory)
@@ -58,6 +57,8 @@ public sealed class ProcessInspector
     }
 
     public string? TryPopulateWorkingDirectory(int pid) => Win32Interop.TryReadProcessWorkingDirectory(pid);
+
+    public string? TryPopulateExecutablePath(int pid) => Win32Interop.TryGetProcessImagePathLimited(pid);
 
     private static Dictionary<int, (int ParentPid, string? ExecutablePath, string? CommandLine)> QueryWmiProcessMetadata()
     {

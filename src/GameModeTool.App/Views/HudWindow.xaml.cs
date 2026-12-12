@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -15,9 +16,16 @@ public partial class HudWindow : Window
     private const double EdgeSnapThreshold = 18.0;
     private readonly HudViewModel _viewModel;
     private readonly DispatcherTimer _topMostTimer;
+    private readonly DispatcherTimer _foregroundFollowUpTimer;
     private readonly DispatcherTimer _toastTimer;
     private HudSettings _hudSettings;
     private IntPtr _hwnd;
+    private HwndSource? _hwndSource;
+    private Win32Interop.WinEventDelegate? _winEventCallback;
+    private IntPtr _foregroundHook;
+    private IntPtr _switchEndHook;
+    private IntPtr _minimizeEndHook;
+    private bool _isEnforcingTopMost;
 
     public event EventHandler? OptimizeRequested;
     public event EventHandler? RestoreRequested;
@@ -47,9 +55,21 @@ public partial class HudWindow : Window
 
         _topMostTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(Math.Clamp(hudSettings.TopMostEnforceIntervalMs, 500, 10000))
+            Interval = TimeSpan.FromMilliseconds(Math.Clamp(hudSettings.TopMostEnforceIntervalMs, 250, 10000))
         };
-        _topMostTimer.Tick += (_, _) => EnforceAlwaysOnTop();
+        _topMostTimer.Tick += (_, _) => EnforceAlwaysOnTop(onlyIfOccluded: true);
+
+        // Many games call SetWindowPos / resize 50-150ms after taking foreground focus;
+        // a single-shot follow-up catches that transition without constant polling.
+        _foregroundFollowUpTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(150)
+        };
+        _foregroundFollowUpTimer.Tick += (_, _) =>
+        {
+            _foregroundFollowUpTimer.Stop();
+            EnforceAlwaysOnTop(onlyIfOccluded: true);
+        };
 
         _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
         _toastTimer.Tick += (_, _) =>
@@ -63,12 +83,23 @@ public partial class HudWindow : Window
         {
             EnsureOnScreen();
             if (_hudSettings.AlwaysOnTop)
+            {
+                InstallTopMostHooks();
+                EnforceAlwaysOnTop(onlyIfOccluded: false);
                 _topMostTimer.Start();
+            }
         };
         Closed += (_, _) =>
         {
             _topMostTimer.Stop();
+            _foregroundFollowUpTimer.Stop();
             _toastTimer.Stop();
+            UninstallTopMostHooks();
+            if (_hwndSource is not null)
+            {
+                _hwndSource.RemoveHook(WndProc);
+                _hwndSource = null;
+            }
         };
     }
 
@@ -77,6 +108,10 @@ public partial class HudWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         _hwnd = new WindowInteropHelper(this).Handle;
+        _hwndSource = HwndSource.FromHwnd(_hwnd);
+        _hwndSource?.AddHook(WndProc);
+
+        Win32Interop.ConfigureHudDwmAttributes(_hwnd);
         ApplyWindowStyles();
     }
 
@@ -91,12 +126,19 @@ public partial class HudWindow : Window
         _viewModel.ShowFrameTimeMs = settings.ShowFrameTimeMs;
 
         Topmost = settings.AlwaysOnTop;
-        _topMostTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings.TopMostEnforceIntervalMs, 500, 10000));
+        _topMostTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings.TopMostEnforceIntervalMs, 250, 10000));
 
         if (settings.AlwaysOnTop)
+        {
+            InstallTopMostHooks();
             _topMostTimer.Start();
+        }
         else
+        {
             _topMostTimer.Stop();
+            _foregroundFollowUpTimer.Stop();
+            UninstallTopMostHooks();
+        }
 
         ApplyWindowStyles();
     }
@@ -105,7 +147,7 @@ public partial class HudWindow : Window
     {
         if (_hwnd == IntPtr.Zero) return;
         Win32Interop.SetHudWindowStyles(_hwnd, _hudSettings.ClickThroughLocked, noActivate: true);
-        Win32Interop.EnforceTopMost(_hwnd, _hudSettings.AlwaysOnTop);
+        EnforceAlwaysOnTop(onlyIfOccluded: false);
     }
 
     public void ResetPosition()
@@ -126,12 +168,123 @@ public partial class HudWindow : Window
         });
     }
 
-    private void EnforceAlwaysOnTop()
+    private void EnforceAlwaysOnTop(bool onlyIfOccluded = true)
     {
-        if (_hwnd != IntPtr.Zero && IsVisible && _hudSettings.AlwaysOnTop)
+        if (_hwnd == IntPtr.Zero || !IsVisible || _isEnforcingTopMost)
+            return;
+
+        _isEnforcingTopMost = true;
+        try
         {
-            Win32Interop.EnforceTopMost(_hwnd, true);
+            Win32Interop.EnforceTopMost(_hwnd, _hudSettings.AlwaysOnTop, onlyIfOccluded);
         }
+        finally
+        {
+            _isEnforcingTopMost = false;
+        }
+    }
+
+    private void InstallTopMostHooks()
+    {
+        if (_foregroundHook != IntPtr.Zero)
+            return;
+
+        // Pure out-of-process WinEvent hooks (WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS):
+        // zero DLL injection, zero game process access — 100% anti-cheat safe.
+        _winEventCallback ??= OnSystemWinEvent;
+        const uint flags = Win32Interop.WINEVENT_OUTOFCONTEXT | Win32Interop.WINEVENT_SKIPOWNPROCESS;
+
+        _foregroundHook = Win32Interop.SetWinEventHook(
+            Win32Interop.EVENT_SYSTEM_FOREGROUND,
+            Win32Interop.EVENT_SYSTEM_FOREGROUND,
+            IntPtr.Zero,
+            _winEventCallback,
+            0, 0, flags);
+
+        _switchEndHook = Win32Interop.SetWinEventHook(
+            Win32Interop.EVENT_SYSTEM_SWITCHEND,
+            Win32Interop.EVENT_SYSTEM_SWITCHEND,
+            IntPtr.Zero,
+            _winEventCallback,
+            0, 0, flags);
+
+        _minimizeEndHook = Win32Interop.SetWinEventHook(
+            Win32Interop.EVENT_SYSTEM_MINIMIZEEND,
+            Win32Interop.EVENT_SYSTEM_MINIMIZEEND,
+            IntPtr.Zero,
+            _winEventCallback,
+            0, 0, flags);
+    }
+
+    private void UninstallTopMostHooks()
+    {
+        if (_foregroundHook != IntPtr.Zero)
+        {
+            Win32Interop.UnhookWinEvent(_foregroundHook);
+            _foregroundHook = IntPtr.Zero;
+        }
+        if (_switchEndHook != IntPtr.Zero)
+        {
+            Win32Interop.UnhookWinEvent(_switchEndHook);
+            _switchEndHook = IntPtr.Zero;
+        }
+        if (_minimizeEndHook != IntPtr.Zero)
+        {
+            Win32Interop.UnhookWinEvent(_minimizeEndHook);
+            _minimizeEndHook = IntPtr.Zero;
+        }
+    }
+
+    private void OnSystemWinEvent(
+        IntPtr hWinEventHook,
+        uint eventType,
+        IntPtr hwnd,
+        int idObject,
+        int idChild,
+        uint dwEventThread,
+        uint dwmsEventTime)
+    {
+        if (!_hudSettings.AlwaysOnTop || !IsVisible || hwnd == _hwnd)
+            return;
+
+        EnforceAlwaysOnTop(onlyIfOccluded: true);
+        _foregroundFollowUpTimer.Stop();
+        _foregroundFollowUpTimer.Start();
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == Win32Interop.WM_MOUSEACTIVATE)
+        {
+            // Keep game window focused & never minimize borderless games when clicking HUD buttons.
+            handled = true;
+            return new IntPtr(Win32Interop.MA_NOACTIVATE);
+        }
+
+        if (msg == Win32Interop.WM_WINDOWPOSCHANGING &&
+            _hudSettings.AlwaysOnTop &&
+            IsVisible &&
+            !_isEnforcingTopMost &&
+            lParam != IntPtr.Zero)
+        {
+            var wp = Marshal.PtrToStructure<Win32Interop.WINDOWPOS>(lParam);
+            if ((wp.flags & Win32Interop.SWP_NOZORDER) == 0 && wp.hwndInsertAfter != Win32Interop.HWND_TOPMOST)
+            {
+                wp.hwndInsertAfter = Win32Interop.HWND_TOPMOST;
+                Marshal.StructureToPtr(wp, lParam, fDeleteOld: false);
+            }
+        }
+        else if (msg == Win32Interop.WM_DISPLAYCHANGE && IsVisible)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                EnsureOnScreen();
+                if (_hudSettings.AlwaysOnTop)
+                    EnforceAlwaysOnTop(onlyIfOccluded: false);
+            });
+        }
+
+        return IntPtr.Zero;
     }
 
     private void OnHudMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

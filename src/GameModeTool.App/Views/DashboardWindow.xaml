@@ -411,7 +411,7 @@
 
                                 <Border Background="#111C2A" BorderBrush="#1E3A5F" BorderThickness="1" CornerRadius="8" Padding="10">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#93C5FD">
-                                        💡 게임 오버레이 팁: 안티치트 충돌을 방지하기 위해 DirectX 인젝션 대신 순수 Win32 최상단 오버레이를 사용합니다. 게임을 '전체 창 모드(Borderless Fullscreen)'로 설정하면 어떤 게임 위에서도 HUD와 FPS 카운터가 항상 최상단에 유지됩니다.
+                                        💡 게임 오버레이 팁: DLL 인젝션·메모리 읽기 없이 순수 Win32 비인젝션 최상단 오버레이 + 포그라운드 전환 즉시 보정(Out-of-Context WinEvent)을 사용해 안티치트(Vanguard·EAC·BattlEye 등)와 충돌하지 않습니다. DirectX 12 또는 '전체 창 모드(Borderless Fullscreen)' 게임 위에서 항상 최상단에 유지되며, HUD 버튼 클릭 시에도 게임 포커스가 풀리지 않습니다.
                                     </TextBlock>
                                 </Border>
                             </StackPanel>
