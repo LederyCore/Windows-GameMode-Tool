@@ -1,6 +1,7 @@
 using System.Windows.Interop;
 using GameModeTool.App.Native;
 using GameModeTool.Core.Models;
+using GameModeTool.Core.Services;
 
 namespace GameModeTool.App.Services;
 
@@ -42,7 +43,9 @@ public sealed class GlobalHotkeyService : IDisposable
             }
             else
             {
-                errors.Add($"{HotkeyBinding.GetActionLabel(binding.Action)} ({binding.DisplayGesture}) 등록 실패 (다른 앱과 충돌)");
+                errors.Add(AppLocalizer.T(
+                    $"Failed to register {HotkeyBinding.GetActionLabel(binding.Action)} ({binding.DisplayGesture}) — conflict with another app",
+                    $"{HotkeyBinding.GetActionLabel(binding.Action)} ({binding.DisplayGesture}) 등록 실패 (다른 앱과 충돌)"));
             }
 
             id++;

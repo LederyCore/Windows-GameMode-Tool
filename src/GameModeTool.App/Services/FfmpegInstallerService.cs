@@ -1,6 +1,7 @@
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using GameModeTool.Core.Services;
 
 namespace GameModeTool.App.Services;
 
@@ -45,7 +46,10 @@ public sealed class FfmpegInstallerService
             {
                 try
                 {
-                    progress?.Report((2, $"FFmpeg 다운로드 연결 중... ({new Uri(mirrorUrl).Host})"));
+                    var host = new Uri(mirrorUrl).Host;
+                    progress?.Report((2, AppLocalizer.T(
+                        $"Connecting to FFmpeg mirror... ({host})",
+                        $"FFmpeg 다운로드 연결 중... ({host})")));
                     using var response = await http.GetAsync(mirrorUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
                     response.EnsureSuccessStatusCode();
 
@@ -73,13 +77,17 @@ public sealed class FfmpegInstallerService
                                 lastReportedPct = pct;
                                 double mbDone = totalRead / (1024.0 * 1024.0);
                                 double mbTotal = totalBytes.Value / (1024.0 * 1024.0);
-                                progress?.Report((pct, $"FFmpeg 다운로드 중... {mbDone:F1} / {mbTotal:F1} MB ({pct}%)"));
+                                progress?.Report((pct, AppLocalizer.T(
+                                    $"Downloading FFmpeg... {mbDone:F1} / {mbTotal:F1} MB ({pct}%)",
+                                    $"FFmpeg 다운로드 중... {mbDone:F1} / {mbTotal:F1} MB ({pct}%)")));
                             }
                         }
                         else
                         {
                             double mbDone = totalRead / (1024.0 * 1024.0);
-                            progress?.Report((40, $"FFmpeg 다운로드 중... {mbDone:F1} MB"));
+                            progress?.Report((40, AppLocalizer.T(
+                                $"Downloading FFmpeg... {mbDone:F1} MB",
+                                $"FFmpeg 다운로드 중... {mbDone:F1} MB")));
                         }
                     }
 
@@ -94,27 +102,35 @@ public sealed class FfmpegInstallerService
 
             if (!downloaded)
             {
-                return (false, null, $"FFmpeg 다운로드 실패: {lastError?.Message ?? "네트워크 연결을 확인해 주세요."}");
+                return (false, null, AppLocalizer.T(
+                    $"FFmpeg download failed: {lastError?.Message ?? "Please check your network connection."}",
+                    $"FFmpeg 다운로드 실패: {lastError?.Message ?? "네트워크 연결을 확인해 주세요."}"));
             }
 
-            progress?.Report((90, "압축 해제 및 ffmpeg.exe 추출 중..."));
+            progress?.Report((90, AppLocalizer.T(
+                "Extracting ffmpeg.exe...",
+                "압축 해제 및 ffmpeg.exe 추출 중...")));
 
             string? extractedPath = await Task.Run(() => ExtractFfmpegBinary(tempZip, ManagedFfmpegPath), cancellationToken);
             if (string.IsNullOrWhiteSpace(extractedPath) || !File.Exists(extractedPath))
             {
-                return (false, null, "다운로드한 압축 파일에서 ffmpeg.exe를 찾지 못했습니다.");
+                return (false, null, AppLocalizer.T(
+                    "Could not locate ffmpeg.exe inside the downloaded archive.",
+                    "다운로드한 압축 파일에서 ffmpeg.exe를 찾지 못했습니다."));
             }
 
-            progress?.Report((100, "FFmpeg 설치 완료!"));
-            return (true, extractedPath, $"FFmpeg 자동 설치 완료: {extractedPath}");
+            progress?.Report((100, AppLocalizer.T("FFmpeg installed!", "FFmpeg 설치 완료!")));
+            return (true, extractedPath, AppLocalizer.T(
+                $"FFmpeg installed successfully: {extractedPath}",
+                $"FFmpeg 자동 설치 완료: {extractedPath}"));
         }
         catch (OperationCanceledException)
         {
-            return (false, null, "FFmpeg 설치가 취소되었습니다.");
+            return (false, null, AppLocalizer.T("FFmpeg installation canceled.", "FFmpeg 설치가 취소되었습니다."));
         }
         catch (Exception ex)
         {
-            return (false, null, $"FFmpeg 설치 오류: {ex.Message}");
+            return (false, null, AppLocalizer.T($"FFmpeg install error: {ex.Message}", $"FFmpeg 설치 오류: {ex.Message}"));
         }
         finally
         {

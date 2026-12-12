@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using GameModeTool.App.Native;
 
+using GameModeTool.Core.Services;
+
 namespace GameModeTool.App.Services;
 
 public enum FpsEngineMode
@@ -101,17 +103,29 @@ public sealed class FpsMonitorService : IDisposable
 
     public string EngineStatusLabel => ActiveEngine switch
     {
-        FpsEngineMode.EtwPresentMon => "ETW PresentMon (프로세스 실측 · 무인젝션)",
-        FpsEngineMode.DxgiOutputDuplication => "DXGI 출력 프레임 감지 (무권한 · 무인젝션)",
-        FpsEngineMode.DwmTimingFallback => "DWM 타이밍 폴백",
-        _ => "초기화 중..."
+        FpsEngineMode.EtwPresentMon => AppLocalizer.T(
+            "ETW PresentMon (Per-Process · Zero-Injection)",
+            "ETW PresentMon (프로세스 실측 · 무인젝션)"),
+        FpsEngineMode.DxgiOutputDuplication => AppLocalizer.T(
+            "DXGI Output Frame Counter (Standard User · Zero-Injection)",
+            "DXGI 출력 프레임 감지 (무권한 · 무인젝션)"),
+        FpsEngineMode.DwmTimingFallback => AppLocalizer.T(
+            "DWM Timing Fallback",
+            "DWM 타이밍 폴백"),
+        _ => AppLocalizer.T("Initializing...", "초기화 중...")
     };
 
     public string EngineTooltip => ActiveEngine switch
     {
-        FpsEngineMode.EtwPresentMon => "실시간 게임 FPS · ETW PresentMon 엔진 (DX9~12/Vulkan/전체화면 실측, 안티치트 안전)",
-        FpsEngineMode.DxgiOutputDuplication => "실시간 게임 FPS · DXGI 출력 프레임 감지 (무권한·무인젝션, 정밀 ETW 모드는 관리자 실행 시 자동 활성화)",
-        _ => "실시간 FPS 카운터 (안티치트 안전 무인젝션 방식)"
+        FpsEngineMode.EtwPresentMon => AppLocalizer.T(
+            "Live Game FPS · ETW PresentMon Engine (DX9-12/Vulkan/Fullscreen, Anti-Cheat Safe)",
+            "실시간 게임 FPS · ETW PresentMon 엔진 (DX9~12/Vulkan/전체화면 실측, 안티치트 안전)"),
+        FpsEngineMode.DxgiOutputDuplication => AppLocalizer.T(
+            "Live Game FPS · DXGI Output Frame Counter (No Admin Required · Zero-Injection; run as Admin for ETW PresentMon)",
+            "실시간 게임 FPS · DXGI 출력 프레임 감지 (무권한·무인젝션, 정밀 ETW 모드는 관리자 실행 시 자동 활성화)"),
+        _ => AppLocalizer.T(
+            "Live FPS Counter (Anti-Cheat Safe Zero-Injection)",
+            "실시간 FPS 카운터 (안티치트 안전 무인젝션 방식)")
     };
 
     public void Start()

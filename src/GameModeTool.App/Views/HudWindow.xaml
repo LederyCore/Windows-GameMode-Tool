@@ -47,7 +47,7 @@
 
                     <!-- Drag Handle + Status Dot (fixed status label width) -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,8,0" Cursor="SizeAll"
-                                ToolTip="드래그하여 HUD 위치 이동">
+                                ToolTip="{DynamicResource Str_Hud_DragTooltip}">
                         <TextBlock Text="⋮⋮" Foreground="#64748B" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <Ellipse Width="8" Height="8" Fill="{Binding StatusAccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <TextBlock Text="{Binding StatusLabel}"
@@ -148,7 +148,7 @@
                             Content="{Binding OptimizeButtonLabel}"
                             Click="OnOptimizeClick"
                             Margin="0,0,5,0"
-                            ToolTip="실행 중인 AI 세션을 저장 후 종료하고 Windows 게임 모드 + 고성능으로 전환">
+                            ToolTip="{DynamicResource Str_Hud_OptimizeTooltip}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource HudButtonStyle}">
                                 <Style.Triggers>
@@ -167,21 +167,21 @@
                             Click="OnRestoreClick"
                             Style="{StaticResource HudButtonStyle}"
                             Margin="0,0,5,0"
-                            ToolTip="종료했던 AI 세션(CLI/로컬 LLM/데스크톱 앱)을 한 번에 다시 실행하고 시스템 설정 복원" />
+                            ToolTip="{DynamicResource Str_Hud_RestoreTooltip}" />
 
                     <Button x:Name="ScreenshotBtn"
-                            Content="📷 스샷"
+                            Content="{DynamicResource Str_Hud_ScreenshotBtn}"
                             Click="OnScreenshotClick"
                             Style="{StaticResource HudButtonStyle}"
                             Margin="0,0,5,0"
-                            ToolTip="즉시 스크린샷 촬영 및 클립보드 복사" />
+                            ToolTip="{DynamicResource Str_Hud_ScreenshotTooltip}" />
 
                     <Button x:Name="RecordBtn"
                             Content="{Binding RecordButtonLabel}"
                             Click="OnRecordClick"
                             MinWidth="80"
                             Margin="0,0,5,0"
-                            ToolTip="GPU 가속 FFmpeg 영상 녹화 시작 / 중지">
+                            ToolTip="{DynamicResource Str_Hud_RecordTooltip}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource HudButtonStyle}">
                                 <Style.Triggers>
@@ -200,26 +200,26 @@
                             Style="{StaticResource HudButtonStyle}"
                             Padding="7,5"
                             Margin="0,0,4,0"
-                            ToolTip="HUD 클릭 투과 잠금 (잠금 해제: 단축키 Ctrl+Alt+L)" />
+                            ToolTip="{DynamicResource Str_Hud_ClickThroughTooltip}" />
 
                     <Button Content="⚙"
                             Click="OnOpenDashboardClick"
                             Style="{StaticResource HudButtonStyle}"
                             Padding="7,5"
                             Margin="0,0,4,0"
-                            ToolTip="대시보드 및 설정 열기" />
+                            ToolTip="{DynamicResource Str_Hud_OpenDashboardTooltip}" />
 
                     <Button Content="▬"
                             Click="OnToggleCompactClick"
                             Style="{StaticResource HudButtonStyle}"
                             Padding="7,5"
                             Margin="0,0,4,0"
-                            ToolTip="미니 HUD 모드로 접기" />
+                            ToolTip="{DynamicResource Str_Hud_CollapseTooltip}" />
 
                     <Button Content="⏻"
                             Click="OnExitAppClick"
                             Padding="7,5"
-                            ToolTip="앱 완전 종료 (백그라운드 및 트레이 포함 즉시 종료)">
+                            ToolTip="{DynamicResource Str_Hud_ExitTooltip}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource HudButtonStyle}">
                                 <Setter Property="Foreground" Value="#FCA5A5" />
@@ -268,37 +268,37 @@
                             Click="OnOptimizeClick"
                             Style="{StaticResource HudButtonStyle}"
                             Padding="7,4" Margin="0,0,4,0"
-                            ToolTip="게임 최적화" />
+                            ToolTip="{DynamicResource Str_Hud_CompactOptimizeTooltip}" />
 
                     <Button Content="↺"
                             Click="OnRestoreClick"
                             Style="{StaticResource HudButtonStyle}"
                             Padding="7,4" Margin="0,0,4,0"
-                            ToolTip="AI 세션 일괄 복구" />
+                            ToolTip="{DynamicResource Str_Hud_CompactRestoreTooltip}" />
 
                     <Button Content="📷"
                             Click="OnScreenshotClick"
                             Style="{StaticResource HudButtonStyle}"
                             Padding="7,4" Margin="0,0,4,0"
-                            ToolTip="스크린샷" />
+                            ToolTip="{DynamicResource Str_Hud_CompactScreenshotTooltip}" />
 
                     <Button Content="{Binding RecordButtonLabel}"
                             Click="OnRecordClick"
                             Style="{StaticResource HudButtonStyle}"
                             MinWidth="74"
                             Padding="7,4" Margin="0,0,4,0"
-                            ToolTip="녹화 시작/중지" />
+                            ToolTip="{DynamicResource Str_Hud_CompactRecordTooltip}" />
 
                     <Button Content="⤢"
                             Click="OnToggleCompactClick"
                             Style="{StaticResource HudButtonStyle}"
                             Padding="7,4" Margin="0,0,4,0"
-                            ToolTip="HUD 펼치기" />
+                            ToolTip="{DynamicResource Str_Hud_ExpandTooltip}" />
 
                     <Button Content="⏻"
                             Click="OnExitAppClick"
                             Padding="7,4"
-                            ToolTip="앱 완전 종료 (백그라운드 및 트레이 포함 즉시 종료)">
+                            ToolTip="{DynamicResource Str_Hud_ExitTooltip}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource HudButtonStyle}">
                                 <Setter Property="Foreground" Value="#FCA5A5" />

@@ -32,8 +32,8 @@ public sealed class HudViewModel : ObservableObject
     private bool _hasGpuTelemetry;
     private double _currentFps;
     private double _frameTimeMs;
-    private string _fpsEngineStatusText = "초기화 중...";
-    private string _fpsEngineTooltip = "실시간 FPS 카운터 (안티치트 안전 무인젝션 방식)";
+    private string _fpsEngineStatusText = AppLocalizer.T("Initializing...", "초기화 중...");
+    private string _fpsEngineTooltip = AppLocalizer.T("Live FPS Counter (Anti-Cheat Safe Zero-Injection)", "실시간 FPS 카운터 (안티치트 안전 무인젝션 방식)");
     private bool _canRestartAsAdmin = true;
     private int _detectedAiCount;
     private double _detectedAiMemoryMb;
@@ -295,9 +295,18 @@ public sealed class HudViewModel : ObservableObject
         set => SetProperty(ref _isToastVisible, value);
     }
 
-    public string OptimizeButtonLabel => IsGameModeActive ? "⚡ 게임모드 ON" : "⚡ 최적화";
-    public string RestoreButtonLabel => SavedSessionCount > 0 ? $"↺ AI 복구 ({SavedSessionCount})" : "↺ 복구";
-    public string RecordButtonLabel => IsRecording ? $"⏹ {RecordingTimeText}" : "⏺ 녹화";
+    public string OptimizeButtonLabel => IsGameModeActive
+        ? AppLocalizer.T("⚡ GameMode ON", "⚡ 게임모드 ON")
+        : AppLocalizer.T("⚡ Optimize", "⚡ 최적화");
+
+    public string RestoreButtonLabel => SavedSessionCount > 0
+        ? AppLocalizer.T($"↺ Restore ({SavedSessionCount})", $"↺ AI 복구 ({SavedSessionCount})")
+        : AppLocalizer.T("↺ Restore", "↺ 복구");
+
+    public string RecordButtonLabel => IsRecording
+        ? $"⏹ {RecordingTimeText}"
+        : AppLocalizer.T("⏺ Rec", "⏺ 녹화");
+
     public string ExpandCollapseGlyph => IsCompactMode ? "⤢" : "▬";
     public string LockGlyph => IsClickThroughLocked ? "🔓" : "🔒";
     public string StatusLabel => IsRecording ? "REC" : IsGameModeActive ? "GAME" : "IDLE";
@@ -309,6 +318,13 @@ public sealed class HudViewModel : ObservableObject
         : IsGameModeActive
             ? BrushEmerald
             : BrushCyan;
+
+    public void NotifyLocalizedPropertiesChanged()
+    {
+        OnPropertyChanged(nameof(OptimizeButtonLabel));
+        OnPropertyChanged(nameof(RestoreButtonLabel));
+        OnPropertyChanged(nameof(RecordButtonLabel));
+    }
 
     public ObservableCollection<DetectedAiSession> RunningSessions { get; } = new();
     public ObservableCollection<SavedAiSessionEntry> SavedSessions { get; } = new();

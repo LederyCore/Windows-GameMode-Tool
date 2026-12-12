@@ -52,11 +52,16 @@ public partial class App : WpfApp
     {
         base.OnStartup(e);
 
+        // Initialize system language immediately so even startup dialogs match Windows UI language.
+        AppLocalizer.Apply(AppLanguage.Auto);
+
         _singleInstanceMutex = new Mutex(true, @"Global\LederyCore_WindowsGameModeHUD", out bool createdNew);
         if (!createdNew)
         {
             WpfMessageBox.Show(
-                "Windows GameMode HUD가 이미 실행 중입니다.\n시스템 트레이 아이콘 또는 단축키(Ctrl+Alt+H)를 확인해 주세요.",
+                AppLocalizer.T(
+                    "Windows GameMode HUD is already running.\nCheck the system tray icon or press Ctrl+Alt+H.",
+                    "Windows GameMode HUD가 이미 실행 중입니다.\n시스템 트레이 아이콘 또는 단축키(Ctrl+Alt+H)를 확인해 주세요."),
                 "GameMode HUD",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -68,6 +73,9 @@ public partial class App : WpfApp
         _settingsStore = new SettingsStore();
         _snapshotStore = new SnapshotStore();
         _settings = _settingsStore.Load();
+
+        // Apply configured language (Auto -> Windows system UI language, or manual override)
+        ApplyLanguage(_settings.Language);
 
         // Native & Windows services
         _processInspector = new ProcessInspector();
@@ -127,7 +135,9 @@ public partial class App : WpfApp
         {
             if (!_optimizer.IsGameModeActive)
             {
-                _hudViewModel.AddLog($"게임 감지됨 ({gameName}) — 자동 최적화 실행");
+                _hudViewModel.AddLog(AppLocalizer.T(
+                    $"Game detected ({gameName}) — running auto-optimization",
+                    $"게임 감지됨 ({gameName}) — 자동 최적화 실행"));
                 await RunOptimizeAsync();
             }
         };
@@ -135,7 +145,9 @@ public partial class App : WpfApp
         {
             if (_optimizer.IsGameModeActive)
             {
-                _hudViewModel.AddLog($"게임 종료됨 ({gameName}) — AI 세션 자동 복구 실행");
+                _hudViewModel.AddLog(AppLocalizer.T(
+                    $"Game exited ({gameName}) — auto-restoring AI sessions",
+                    $"게임 종료됨 ({gameName}) — AI 세션 자동 복구 실행"));
                 await RunRestoreAsync();
             }
         };
@@ -187,7 +199,52 @@ public partial class App : WpfApp
             ShowDashboardWindow();
         }
 
-        _hudViewModel.AddLog("Windows GameMode HUD 시작 완료");
+        _hudViewModel.AddLog(AppLocalizer.T(
+            "Windows GameMode HUD started",
+            "Windows GameMode HUD 시작 완료"));
+    }
+
+    private void ApplyLanguage(AppLanguage language)
+    {
+        AppLocalizer.Apply(language);
+
+        var targetUri = new Uri(
+            AppLocalizer.IsKorean ? "Localization/Strings.ko.xaml" : "Localization/Strings.en.xaml",
+            UriKind.Relative);
+
+        var merged = Resources.MergedDictionaries;
+        var existingLoc = merged.FirstOrDefault(d =>
+            d.Source?.OriginalString.Contains("Localization/Strings.", StringComparison.OrdinalIgnoreCase) == true);
+
+        var newDict = new ResourceDictionary { Source = targetUri };
+        if (existingLoc is not null)
+        {
+            int idx = merged.IndexOf(existingLoc);
+            merged[idx] = newDict;
+        }
+        else
+        {
+            merged.Add(newDict);
+        }
+
+        if (_hudViewModel is not null)
+        {
+            _hudViewModel.NotifyLocalizedPropertiesChanged();
+            if (_fpsMonitorService is not null)
+            {
+                _hudViewModel.FpsEngineStatusText = _fpsMonitorService.EngineStatusLabel;
+                _hudViewModel.FpsEngineTooltip = _fpsMonitorService.EngineTooltip;
+            }
+        }
+
+        if (_trayIcon is not null)
+        {
+            var oldMenu = _trayIcon.ContextMenuStrip;
+            _trayIcon.ContextMenuStrip = BuildTrayContextMenu();
+            oldMenu?.Dispose();
+        }
+
+        _dashboardWindow?.RefreshLocalizedDynamicUi();
     }
 
     private void WireHudEvents()
@@ -216,26 +273,30 @@ public partial class App : WpfApp
 
     private void InitializeTrayIcon()
     {
-        var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("⚙ 제어 센터 (대시보드) 열기", null, (_, _) => Dispatcher.Invoke(ShowDashboardWindow));
-        menu.Items.Add("👁 HUD 표시 / 숨기기", null, (_, _) => Dispatcher.Invoke(ToggleHudVisibility));
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("⚡ 게임 최적화 실행", null, (_, _) => Dispatcher.Invoke(async () => await RunOptimizeAsync()));
-        menu.Items.Add("↺ AI 세션 일괄 복구", null, (_, _) => Dispatcher.Invoke(async () => await RunRestoreAsync()));
-        menu.Items.Add("📷 즉시 스크린샷", null, (_, _) => Dispatcher.Invoke(async () => await RunScreenshotAsync()));
-        menu.Items.Add("⏺ 영상 녹화 시작 / 중지", null, (_, _) => Dispatcher.Invoke(async () => await ToggleRecordingAsync()));
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("⏻ 완전 종료", null, (_, _) => Dispatcher.Invoke(ExitApplication));
-
         _trayIcon = new WinForms.NotifyIcon
         {
             Text = "Windows GameMode HUD",
             Icon = LoadAppIcon(),
             Visible = true,
-            ContextMenuStrip = menu
+            ContextMenuStrip = BuildTrayContextMenu()
         };
 
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowDashboardWindow);
+    }
+
+    private WinForms.ContextMenuStrip BuildTrayContextMenu()
+    {
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add(AppLocalizer.T("⚙ Open Control Center", "⚙ 제어 센터 (대시보드) 열기"), null, (_, _) => Dispatcher.Invoke(ShowDashboardWindow));
+        menu.Items.Add(AppLocalizer.T("👁 Show / Hide HUD", "👁 HUD 표시 / 숨기기"), null, (_, _) => Dispatcher.Invoke(ToggleHudVisibility));
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add(AppLocalizer.T("⚡ Run Game Optimization", "⚡ 게임 최적화 실행"), null, (_, _) => Dispatcher.Invoke(async () => await RunOptimizeAsync()));
+        menu.Items.Add(AppLocalizer.T("↺ Restore AI Sessions", "↺ AI 세션 일괄 복구"), null, (_, _) => Dispatcher.Invoke(async () => await RunRestoreAsync()));
+        menu.Items.Add(AppLocalizer.T("📷 Take Screenshot", "📷 즉시 스크린샷"), null, (_, _) => Dispatcher.Invoke(async () => await RunScreenshotAsync()));
+        menu.Items.Add(AppLocalizer.T("⏺ Start / Stop Recording", "⏺ 영상 녹화 시작 / 중지"), null, (_, _) => Dispatcher.Invoke(async () => await ToggleRecordingAsync()));
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add(AppLocalizer.T("⏻ Quit Completely", "⏻ 완전 종료"), null, (_, _) => Dispatcher.Invoke(ExitApplication));
+        return menu;
     }
 
     private static Icon LoadAppIcon()
@@ -280,6 +341,7 @@ public partial class App : WpfApp
             _dashboardWindow.ResetHudPositionRequested += (_, _) => _hudWindow.ResetPosition();
             _dashboardWindow.RestartAsAdminRequested += (_, _) => RestartAsAdministrator();
             _dashboardWindow.HudOpacityLiveChanged += (_, val) => _hudViewModel.HudOpacity = val;
+            _dashboardWindow.LanguageLiveChanged += (_, lang) => ApplyLanguage(lang);
             _dashboardWindow.SettingsSaved += (_, _) => ApplyAndPersistSettings();
             _dashboardWindow.ExitRequested += (_, _) => ExitApplication();
 
@@ -305,12 +367,13 @@ public partial class App : WpfApp
 
     private void ApplyAndPersistSettings()
     {
+        ApplyLanguage(_settings.Language);
         _settingsStore.Save(_settings);
         _hudWindow.ApplySettings(_settings.Hud);
         StartupManager.SetEnabled(_settings.StartWithWindows);
         RegisterHotkeysWithLog();
-        _hudWindow.ShowToast("설정 저장 및 적용 완료");
-        _hudViewModel.AddLog("설정 저장 및 적용됨");
+        _hudWindow.ShowToast(AppLocalizer.T("Settings saved and applied", "설정 저장 및 적용 완료"));
+        _hudViewModel.AddLog(AppLocalizer.T("Settings saved and applied", "설정 저장 및 적용됨"));
     }
 
     private void RegisterHotkeysWithLog()
@@ -318,7 +381,7 @@ public partial class App : WpfApp
         var errors = _hotkeyService.RegisterAll(_settings.Hotkeys);
         foreach (var err in errors)
         {
-            _hudViewModel.AddLog($"[단축키 경고] {err}");
+            _hudViewModel.AddLog(AppLocalizer.T($"[Hotkey Warning] {err}", $"[단축키 경고] {err}"));
         }
     }
 
@@ -365,7 +428,9 @@ public partial class App : WpfApp
         _hudViewModel.IsBusy = true;
         try
         {
-            _hudWindow.ShowToast("AI 세션 정리 및 게임 최적화 진행 중...");
+            _hudWindow.ShowToast(AppLocalizer.T(
+                "Stopping AI sessions & optimizing for gaming...",
+                "AI 세션 정리 및 게임 최적화 진행 중..."));
             var preselected = _hudViewModel.RunningSessions.Count > 0
                 ? _hudViewModel.RunningSessions.ToList()
                 : null;
@@ -380,8 +445,8 @@ public partial class App : WpfApp
         }
         catch (Exception ex)
         {
-            _hudViewModel.AddLog($"[오류] 최적화 실패: {ex.Message}");
-            _hudWindow.ShowToast($"최적화 오류: {ex.Message}");
+            _hudViewModel.AddLog(AppLocalizer.T($"[Error] Optimization failed: {ex.Message}", $"[오류] 최적화 실패: {ex.Message}"));
+            _hudWindow.ShowToast(AppLocalizer.T($"Optimization error: {ex.Message}", $"최적화 오류: {ex.Message}"));
         }
         finally
         {
@@ -395,7 +460,9 @@ public partial class App : WpfApp
         _hudViewModel.IsBusy = true;
         try
         {
-            _hudWindow.ShowToast("종료했던 AI 세션 일괄 복구 중...");
+            _hudWindow.ShowToast(AppLocalizer.T(
+                "Restoring saved AI sessions...",
+                "종료했던 AI 세션 일괄 복구 중..."));
             var result = await Task.Run(() => _optimizer.RestoreAllAsync(_settings));
             foreach (var log in result.Logs)
                 _hudViewModel.AddLog(log);
@@ -406,8 +473,8 @@ public partial class App : WpfApp
         }
         catch (Exception ex)
         {
-            _hudViewModel.AddLog($"[오류] 복구 실패: {ex.Message}");
-            _hudWindow.ShowToast($"복구 오류: {ex.Message}");
+            _hudViewModel.AddLog(AppLocalizer.T($"[Error] Restore failed: {ex.Message}", $"[오류] 복구 실패: {ex.Message}"));
+            _hudWindow.ShowToast(AppLocalizer.T($"Restore error: {ex.Message}", $"복구 오류: {ex.Message}"));
         }
         finally
         {
@@ -434,9 +501,10 @@ public partial class App : WpfApp
                 _hudWindow.ApplyWindowStyles();
             }
 
+            var fileName = Path.GetFileName(savedPath);
             var msg = _settings.Capture.CopyScreenshotToClipboard
-                ? $"스샷 저장 + 클립보드 복사: {Path.GetFileName(savedPath)}"
-                : $"스샷 저장 완료: {Path.GetFileName(savedPath)}";
+                ? AppLocalizer.T($"Screenshot saved & copied: {fileName}", $"스샷 저장 + 클립보드 복사: {fileName}")
+                : AppLocalizer.T($"Screenshot saved: {fileName}", $"스샷 저장 완료: {fileName}");
 
             _hudViewModel.AddLog(msg);
             _hudWindow.ShowToast(msg);
@@ -458,8 +526,8 @@ public partial class App : WpfApp
         }
         catch (Exception ex)
         {
-            _hudViewModel.AddLog($"[오류] 스크린샷 실패: {ex.Message}");
-            _hudWindow.ShowToast($"스샷 오류: {ex.Message}");
+            _hudViewModel.AddLog(AppLocalizer.T($"[Error] Screenshot failed: {ex.Message}", $"[오류] 스크린샷 실패: {ex.Message}"));
+            _hudWindow.ShowToast(AppLocalizer.T($"Screenshot error: {ex.Message}", $"스샷 오류: {ex.Message}"));
         }
     }
 
@@ -507,8 +575,8 @@ public partial class App : WpfApp
 
         var lockHotkey = _settings.Hotkeys.FirstOrDefault(h => h.Action == HotkeyAction.ToggleClickThrough)?.DisplayGesture ?? "Ctrl+Alt+L";
         var msg = _settings.Hud.ClickThroughLocked
-            ? $"HUD 클릭 투과 잠금 ON (해제: {lockHotkey})"
-            : "HUD 클릭 투과 잠금 OFF";
+            ? AppLocalizer.T($"HUD Click-Through Lock ON (Unlock: {lockHotkey})", $"HUD 클릭 투과 잠금 ON (해제: {lockHotkey})")
+            : AppLocalizer.T("HUD Click-Through Lock OFF", "HUD 클릭 투과 잠금 OFF");
 
         _hudWindow.ShowToast(msg);
         _hudViewModel.AddLog(msg);
@@ -641,7 +709,9 @@ public partial class App : WpfApp
         {
             // User canceled UAC prompt — re-acquire mutex and keep running normally.
             _singleInstanceMutex = new Mutex(true, @"Global\LederyCore_WindowsGameModeHUD", out _);
-            _hudWindow.ShowToast("관리자 권한 전환이 취소되었습니다 (DXGI FPS 모드로 계속 실행)");
+            _hudWindow.ShowToast(AppLocalizer.T(
+                "Administrator elevation canceled (continuing in DXGI FPS mode)",
+                "관리자 권한 전환이 취소되었습니다 (DXGI FPS 모드로 계속 실행)"));
         }
     }
 }

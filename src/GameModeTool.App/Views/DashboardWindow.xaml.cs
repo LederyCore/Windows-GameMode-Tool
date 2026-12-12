@@ -18,12 +18,10 @@ public partial class DashboardWindow : Window
         public override string ToString() => Label;
     }
 
-    private static readonly DiscordModeOption[] DiscordModeOptions =
+    private sealed record LanguageOption(AppLanguage Language, string Label)
     {
-        new(DiscordActionMode.KeepRunning, "유지 (변경 안 함)"),
-        new(DiscordActionMode.LowPriorityAndTrim, "음성 유지 + 저부하 모드 (우선순위 낮춤 & RAM 정리)"),
-        new(DiscordActionMode.CloseAndRestore, "완전 종료 후 복구 시 자동 재실행")
-    };
+        public override string ToString() => Label;
+    }
 
     private readonly HudViewModel _viewModel;
     private readonly AppSettings _settings;
@@ -45,6 +43,7 @@ public partial class DashboardWindow : Window
     public event EventHandler? SettingsSaved;
     public event EventHandler? ExitRequested;
     public event EventHandler<double>? HudOpacityLiveChanged;
+    public event EventHandler<AppLanguage>? LanguageLiveChanged;
 
     public DashboardWindow(
         HudViewModel viewModel,
@@ -61,17 +60,35 @@ public partial class DashboardWindow : Window
 
         InitializeDropdowns();
         LoadSettingsIntoUi();
+        RefreshLocalizedDynamicUi();
 
         Loaded += async (_, _) => await RefreshFfmpegStatusAsync();
     }
+
+    private static DiscordModeOption[] BuildDiscordModeOptions() => new[]
+    {
+        new DiscordModeOption(DiscordActionMode.KeepRunning,
+            AppLocalizer.T("Keep Running (No changes)", "유지 (변경 안 함)")),
+        new DiscordModeOption(DiscordActionMode.LowPriorityAndTrim,
+            AppLocalizer.T("Keep Voice + Low Load (Lower priority & trim RAM)", "음성 유지 + 저부하 모드 (우선순위 낮춤 & RAM 정리)")),
+        new DiscordModeOption(DiscordActionMode.CloseAndRestore,
+            AppLocalizer.T("Close Completely & Auto-Relaunch on Restore", "완전 종료 후 복구 시 자동 재실행"))
+    };
+
+    private static LanguageOption[] BuildLanguageOptions() => new[]
+    {
+        new LanguageOption(AppLanguage.Auto, AppLocalizer.T("Auto (System Language)", "자동 (시스템 언어)")),
+        new LanguageOption(AppLanguage.English, "English"),
+        new LanguageOption(AppLanguage.Korean, "한국어 (Korean)")
+    };
 
     private void InitializeDropdowns()
     {
         RuleCategoryCombo.ItemsSource = Enum.GetValues<AiSessionCategory>();
         RuleStrategyCombo.ItemsSource = Enum.GetValues<RestoreStrategy>();
 
-        DiscordActionCombo.ItemsSource = DiscordModeOptions;
-
+        RefreshDiscordDropdown();
+        RefreshLanguageDropdown();
         RefreshMonitorsDropdown();
 
         RecEncoderCombo.ItemsSource = Enum.GetValues<VideoEncoderPreference>();
@@ -83,6 +100,22 @@ public partial class DashboardWindow : Window
         ShotFormatCombo.ItemsSource = new[] { "png", "jpg" };
     }
 
+    private void RefreshDiscordDropdown()
+    {
+        var currentMode = (DiscordActionCombo.SelectedItem as DiscordModeOption)?.Mode ?? _settings.Discord.ActionDuringGameMode;
+        var opts = BuildDiscordModeOptions();
+        DiscordActionCombo.ItemsSource = opts;
+        DiscordActionCombo.SelectedItem = opts.FirstOrDefault(o => o.Mode == currentMode) ?? opts[1];
+    }
+
+    private void RefreshLanguageDropdown()
+    {
+        var currentLang = (LanguageCombo.SelectedItem as LanguageOption)?.Language ?? _settings.Language;
+        var opts = BuildLanguageOptions();
+        LanguageCombo.ItemsSource = opts;
+        LanguageCombo.SelectedItem = opts.FirstOrDefault(o => o.Language == currentLang) ?? opts[0];
+    }
+
     private void RefreshMonitorsDropdown()
     {
         var monitors = ScreenRecorderService.ListAvailableMonitors();
@@ -90,6 +123,32 @@ public partial class DashboardWindow : Window
         RecMonitorCombo.SelectedItem = monitors.FirstOrDefault(m => m.Index == _settings.Capture.MonitorIndex)
             ?? monitors.FirstOrDefault(m => m.IsPrimary)
             ?? monitors.FirstOrDefault();
+    }
+
+    public void RefreshLocalizedDynamicUi()
+    {
+        _isLoadingUi = true;
+        try
+        {
+            ColStop.Header = AppLocalizer.T("Stop", "종료");
+            ColAiSession.Header = AppLocalizer.T("AI Session", "AI 세션");
+            ColCategory.Header = AppLocalizer.T("Category", "분류");
+            ColRam.Header = AppLocalizer.T("RAM (MB)", "RAM(MB)");
+            ColLocation.Header = AppLocalizer.T("Working Folder / Path", "작업 폴더 / 위치");
+
+            RefreshDiscordDropdown();
+            RefreshLanguageDropdown();
+            RefreshMonitorsDropdown();
+            BuildHotkeyRows();
+            FooterStatusText.Text = AppLocalizer.T(
+                @"Settings are saved to %LocalAppData%\GameModeTool\settings.json when you click Save.",
+                @"설정은 자동 또는 저장 버튼 클릭 시 %LocalAppData%\GameModeTool\settings.json에 저장됩니다.");
+            _ = RefreshFfmpegStatusAsync();
+        }
+        finally
+        {
+            _isLoadingUi = false;
+        }
     }
 
     public void LoadSettingsIntoUi()
@@ -114,8 +173,9 @@ public partial class DashboardWindow : Window
             OptServicesBox.Text = string.Join(", ", _settings.Optimization.ServicesToPause);
 
             // Discord
-            DiscordActionCombo.SelectedItem = DiscordModeOptions.FirstOrDefault(o => o.Mode == _settings.Discord.ActionDuringGameMode)
-                ?? DiscordModeOptions[1];
+            var discordOpts = DiscordActionCombo.ItemsSource as DiscordModeOption[] ?? BuildDiscordModeOptions();
+            DiscordActionCombo.SelectedItem = discordOpts.FirstOrDefault(o => o.Mode == _settings.Discord.ActionDuringGameMode)
+                ?? discordOpts[1];
             DiscordWebhookCheck.IsChecked = _settings.Discord.AutoShareScreenshotsToWebhook;
             DiscordWebhookUrlBox.Text = _settings.Discord.ScreenshotWebhookUrl ?? string.Empty;
 
@@ -141,7 +201,10 @@ public partial class DashboardWindow : Window
             ShotHideHudCheck.IsChecked = _settings.Capture.HideHudDuringScreenshot;
             ShotDirBox.Text = _settings.Capture.ScreenshotsDirectory;
 
-            // HUD & Startup
+            // HUD, Language & Startup
+            var langOpts = LanguageCombo.ItemsSource as LanguageOption[] ?? BuildLanguageOptions();
+            LanguageCombo.SelectedItem = langOpts.FirstOrDefault(o => o.Language == _settings.Language) ?? langOpts[0];
+
             HudOpacitySlider.Value = _settings.Hud.Opacity;
             HudOpacityLabel.Text = $"{Math.Round(_settings.Hud.Opacity * 100)}%";
             HudTopMostCheck.IsChecked = _settings.Hud.AlwaysOnTop;
@@ -239,7 +302,9 @@ public partial class DashboardWindow : Window
         _settings.Capture.HideHudDuringScreenshot = ShotHideHudCheck.IsChecked == true;
         _settings.Capture.ScreenshotsDirectory = ShotDirBox.Text.Trim();
 
-        // HUD & Startup
+        // HUD, Language & Startup
+        if (LanguageCombo.SelectedItem is LanguageOption langOpt)
+            _settings.Language = langOpt.Language;
         _settings.Hud.Opacity = Math.Round(HudOpacitySlider.Value, 2);
         _settings.Hud.AlwaysOnTop = HudTopMostCheck.IsChecked == true;
         _settings.Hud.SnapToScreenEdges = HudEdgeSnapCheck.IsChecked == true;
@@ -254,10 +319,10 @@ public partial class DashboardWindow : Window
 
     private async Task RefreshFfmpegStatusAsync()
     {
-        FfmpegStatusText.Text = "FFmpeg 상태: 확인 중...";
+        FfmpegStatusText.Text = AppLocalizer.T("FFmpeg Status: Checking...", "FFmpeg 상태: 확인 중...");
         var path = string.IsNullOrWhiteSpace(RecFfmpegPathBox.Text) ? _settings.Capture.FfmpegPath : RecFfmpegPathBox.Text;
         var (_, summary, _) = await _recorder.ProbeFfmpegAsync(path);
-        FfmpegStatusText.Text = $"FFmpeg 상태: {summary}";
+        FfmpegStatusText.Text = AppLocalizer.T($"FFmpeg Status: {summary}", $"FFmpeg 상태: {summary}");
     }
 
     private void OnRuleSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -292,14 +357,16 @@ public partial class DashboardWindow : Window
         _selectedRule.GracefulCloseFirst = RuleGracefulCheck.IsChecked == true;
 
         RulesListBox.Items.Refresh();
-        FooterStatusText.Text = $"규칙 '{_selectedRule.DisplayName}' 수정됨 — 하단 '설정 저장 및 적용'을 눌러 저장하세요.";
+        FooterStatusText.Text = AppLocalizer.T(
+            $"Updated rule '{_selectedRule.DisplayName}' — click 'Save & Apply Settings' below to persist.",
+            $"규칙 '{_selectedRule.DisplayName}' 수정됨 — 하단 '설정 저장 및 적용'을 눌러 저장하세요.");
     }
 
     private void OnAddRuleClick(object sender, RoutedEventArgs e)
     {
         var newRule = new AiSessionRule
         {
-            DisplayName = "새 AI 세션 규칙",
+            DisplayName = AppLocalizer.T("New AI Session Rule", "새 AI 세션 규칙"),
             Category = AiSessionCategory.Custom,
             ProcessNames = new() { "my-ai-tool" },
             RestoreStrategy = RestoreStrategy.Executable
@@ -326,14 +393,28 @@ public partial class DashboardWindow : Window
         RulesListBox.ItemsSource = _settings.AiRules;
         if (_settings.AiRules.Count > 0)
             RulesListBox.SelectedIndex = 0;
-        FooterStatusText.Text = "AI 세션 규칙이 기본 프리셋으로 복원되었습니다.";
+        FooterStatusText.Text = AppLocalizer.T(
+            "AI session rules have been reset to default presets.",
+            "AI 세션 규칙이 기본 프리셋으로 복원되었습니다.");
     }
 
     private void OnResetHotkeysClick(object sender, RoutedEventArgs e)
     {
         _settings.Hotkeys = DefaultRulesProvider.CreateDefaultHotkeys();
         BuildHotkeyRows();
-        FooterStatusText.Text = "전역 단축키가 기본값으로 복원되었습니다.";
+        FooterStatusText.Text = AppLocalizer.T(
+            "Global hotkeys have been reset to defaults.",
+            "전역 단축키가 기본값으로 복원되었습니다.");
+    }
+
+    private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoadingUi) return;
+        if (LanguageCombo.SelectedItem is LanguageOption opt)
+        {
+            _settings.Language = opt.Language;
+            LanguageLiveChanged?.Invoke(this, opt.Language);
+        }
     }
 
     private void OnHudOpacitySliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -374,7 +455,11 @@ public partial class DashboardWindow : Window
             }
             else
             {
-                WpfMessageBox.Show(message, "FFmpeg 설치 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+                WpfMessageBox.Show(
+                    message,
+                    AppLocalizer.T("FFmpeg Install Failed", "FFmpeg 설치 실패"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
         }
         finally
@@ -389,8 +474,10 @@ public partial class DashboardWindow : Window
     {
         var dialog = new WpfOpenFileDialog
         {
-            Filter = "FFmpeg 실행 파일 (ffmpeg.exe)|ffmpeg.exe|실행 파일 (*.exe)|*.exe",
-            Title = "ffmpeg.exe 선택"
+            Filter = AppLocalizer.T(
+                "FFmpeg Executable (ffmpeg.exe)|ffmpeg.exe|Executable (*.exe)|*.exe",
+                "FFmpeg 실행 파일 (ffmpeg.exe)|ffmpeg.exe|실행 파일 (*.exe)|*.exe"),
+            Title = AppLocalizer.T("Select ffmpeg.exe", "ffmpeg.exe 선택")
         };
         if (dialog.ShowDialog() == true)
         {
@@ -401,7 +488,9 @@ public partial class DashboardWindow : Window
     private void OnRefreshMonitorsClick(object sender, RoutedEventArgs e)
     {
         RefreshMonitorsDropdown();
-        FooterStatusText.Text = $"연결된 모니터 목록을 갱신했습니다 ({RecMonitorCombo.Items.Count}개 항목).";
+        FooterStatusText.Text = AppLocalizer.T(
+            $"Refreshed connected monitors ({RecMonitorCombo.Items.Count} found).",
+            $"연결된 모니터 목록을 갱신했습니다 ({RecMonitorCombo.Items.Count}개 항목).");
     }
 
     private async void OnScanAudioClick(object sender, RoutedEventArgs e)
@@ -411,11 +500,15 @@ public partial class DashboardWindow : Window
         if (devices.Count > 0)
         {
             RecAudioDeviceCombo.SelectedIndex = 0;
-            FooterStatusText.Text = $"오디오 장치 {devices.Count}개 감지됨";
+            FooterStatusText.Text = AppLocalizer.T(
+                $"Detected {devices.Count} audio device(s).",
+                $"오디오 장치 {devices.Count}개 감지됨");
         }
         else
         {
-            FooterStatusText.Text = "감지된 DirectShow 오디오 장치가 없거나 FFmpeg가 미설치 상태입니다.";
+            FooterStatusText.Text = AppLocalizer.T(
+                "No DirectShow audio devices found or FFmpeg is not installed.",
+                "감지된 DirectShow 오디오 장치가 없거나 FFmpeg가 미설치 상태입니다.");
         }
     }
 
@@ -433,7 +526,9 @@ public partial class DashboardWindow : Window
     {
         SaveUiToSettings();
         SettingsSaved?.Invoke(this, EventArgs.Empty);
-        FooterStatusText.Text = $"[{DateTime.Now:HH:mm:ss}] 설정이 저장되고 HUD/단축키에 즉시 적용되었습니다.";
+        FooterStatusText.Text = AppLocalizer.T(
+            $"[{DateTime.Now:HH:mm:ss}] Settings saved and applied to HUD & hotkeys.",
+            $"[{DateTime.Now:HH:mm:ss}] 설정이 저장되고 HUD/단축키에 즉시 적용되었습니다.");
     }
 
     private void OnOptimizeClick(object sender, RoutedEventArgs e) => OptimizeRequested?.Invoke(this, EventArgs.Empty);

@@ -19,7 +19,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="DisplayText"
-                       Text="클릭 후 단축키 입력..."
+                       Text="{DynamicResource Str_Hotkey_Placeholder}"
                        Foreground="#F0F6FC"
                        FontFamily="Consolas"
                        FontSize="12.5"
@@ -33,7 +33,7 @@
                     FontSize="11"
                     Padding="6,0,0,0"
                     Cursor="Hand"
-                    ToolTip="단축키 지우기" />
+                    ToolTip="{DynamicResource Str_Hotkey_ClearTooltip}" />
         </Grid>
     </Border>
 </UserControl>

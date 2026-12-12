@@ -1,0 +1,136 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- HUD Window -->
+    <sys:String x:Key="Str_Hud_DragTooltip">Drag to move HUD position</sys:String>
+    <sys:String x:Key="Str_Hud_OptimizeTooltip">Snapshot &amp; stop running AI sessions, then enable Windows Game Mode + High Performance</sys:String>
+    <sys:String x:Key="Str_Hud_RestoreTooltip">Restore stopped AI sessions (CLI / Local LLM / Desktop apps) and previous system settings</sys:String>
+    <sys:String x:Key="Str_Hud_ScreenshotBtn">📷 Shot</sys:String>
+    <sys:String x:Key="Str_Hud_ScreenshotTooltip">Take instant screenshot &amp; copy to clipboard</sys:String>
+    <sys:String x:Key="Str_Hud_RecordTooltip">Start / Stop GPU-accelerated FFmpeg video recording</sys:String>
+    <sys:String x:Key="Str_Hud_ClickThroughTooltip">HUD Click-Through Lock (Unlock with hotkey Ctrl+Alt+L)</sys:String>
+    <sys:String x:Key="Str_Hud_OpenDashboardTooltip">Open Control Center &amp; Settings</sys:String>
+    <sys:String x:Key="Str_Hud_CollapseTooltip">Collapse to Mini HUD mode</sys:String>
+    <sys:String x:Key="Str_Hud_ExpandTooltip">Expand HUD</sys:String>
+    <sys:String x:Key="Str_Hud_ExitTooltip">Quit app completely (including background &amp; system tray)</sys:String>
+    <sys:String x:Key="Str_Hud_CompactOptimizeTooltip">Game Optimize</sys:String>
+    <sys:String x:Key="Str_Hud_CompactRestoreTooltip">Restore AI Sessions</sys:String>
+    <sys:String x:Key="Str_Hud_CompactScreenshotTooltip">Screenshot</sys:String>
+    <sys:String x:Key="Str_Hud_CompactRecordTooltip">Start / Stop Recording</sys:String>
+
+    <!-- HotkeyInputBox -->
+    <sys:String x:Key="Str_Hotkey_Placeholder">Click &amp; press shortcut...</sys:String>
+    <sys:String x:Key="Str_Hotkey_ClearTooltip">Clear shortcut</sys:String>
+
+    <!-- Dashboard Header -->
+    <sys:String x:Key="Str_Dash_Title">Windows GameMode HUD — Control Center</sys:String>
+    <sys:String x:Key="Str_Dash_ToggleHud">Toggle HUD</sys:String>
+    <sys:String x:Key="Str_Dash_ExitApp">⏻ Quit</sys:String>
+    <sys:String x:Key="Str_Dash_ExitAppTooltip">Quit app completely including background &amp; tray</sys:String>
+
+    <!-- Tabs -->
+    <sys:String x:Key="Str_Tab_Dashboard">🎮 Dashboard</sys:String>
+    <sys:String x:Key="Str_Tab_AiRules">🤖 AI Rules</sys:String>
+    <sys:String x:Key="Str_Tab_Optimize">⚡ Optimization</sys:String>
+    <sys:String x:Key="Str_Tab_Capture">🎬 Capture &amp; Record</sys:String>
+    <sys:String x:Key="Str_Tab_HudHotkeys">⌨ HUD &amp; Hotkeys</sys:String>
+
+    <!-- Tab 1: Dashboard -->
+    <sys:String x:Key="Str_Dash_RunningSessions">Detected Running AI Sessions</sys:String>
+    <sys:String x:Key="Str_Dash_Refresh">↻ Refresh</sys:String>
+    <sys:String x:Key="Str_Col_Stop">Stop</sys:String>
+    <sys:String x:Key="Str_Col_AiSession">AI Session</sys:String>
+    <sys:String x:Key="Str_Col_Category">Category</sys:String>
+    <sys:String x:Key="Str_Col_RamMb">RAM (MB)</sys:String>
+    <sys:String x:Key="Str_Col_Location">Working Folder / Path</sys:String>
+    <sys:String x:Key="Str_Dash_SavedSnapshot">Saved AI Sessions Pending Restore</sys:String>
+    <sys:String x:Key="Str_Dash_ActivityLog">Activity Log</sys:String>
+
+    <!-- Tab 2: AI Rules -->
+    <sys:String x:Key="Str_Rules_ListHeader">Detection &amp; Restore Rules</sys:String>
+    <sys:String x:Key="Str_Rules_Add">+ Add Rule</sys:String>
+    <sys:String x:Key="Str_Rules_Reset">Reset Defaults</sys:String>
+    <sys:String x:Key="Str_Rules_EditHeader">Edit Selected Rule</sys:String>
+    <sys:String x:Key="Str_Rules_DisplayName">Display Name</sys:String>
+    <sys:String x:Key="Str_Rules_Category">Category</sys:String>
+    <sys:String x:Key="Str_Rules_ProcessNames">Process Names (comma-separated, without .exe)</sys:String>
+    <sys:String x:Key="Str_Rules_CmdKeywords">Command-Line Keywords (comma-separated, for Node/Python CLI)</sys:String>
+    <sys:String x:Key="Str_Rules_Strategy">Restore Strategy</sys:String>
+    <sys:String x:Key="Str_Rules_RestoreCmd">Restore Command (e.g. claude --continue, gemini, codex resume --last)</sys:String>
+    <sys:String x:Key="Str_Rules_ServiceName">Windows Service Name (optional, e.g. Ollama)</sys:String>
+    <sys:String x:Key="Str_Rules_GracefulClose">Attempt graceful window close (WM_CLOSE) before terminating</sys:String>
+    <sys:String x:Key="Str_Rules_ApplyBtn">Apply Rule</sys:String>
+    <sys:String x:Key="Str_Rules_DeleteBtn">Delete Rule</sys:String>
+
+    <!-- Tab 3: Game Optimization -->
+    <sys:String x:Key="Str_Opt_SystemHeader">System Resource Optimization</sys:String>
+    <sys:String x:Key="Str_Opt_WinGameMode">Enable native Windows Game Mode (AutoGameMode)</sys:String>
+    <sys:String x:Key="Str_Opt_PowerPlan">Switch power plan to High Performance automatically</sys:String>
+    <sys:String x:Key="Str_Opt_UltimatePower">Prefer Ultimate Performance power plan</sys:String>
+    <sys:String x:Key="Str_Opt_TrimRam">Trim background process memory (Working Set)</sys:String>
+    <sys:String x:Key="Str_Opt_BoostGame">Boost foreground game process priority (High)</sys:String>
+    <sys:String x:Key="Str_Opt_CliHeader">CLI AI Session Restore Options</sys:String>
+    <sys:String x:Key="Str_Opt_UseWt">Restore CLI sessions in Windows Terminal (wt.exe)</sys:String>
+    <sys:String x:Key="Str_Opt_GroupTabs">Open multiple CLI sessions (Claude/Gemini/Codex) as tabs in one window</sys:String>
+    <sys:String x:Key="Str_Opt_ServicesLabel">Windows services to pause (comma-separated, requires elevation if protected)</sys:String>
+    <sys:String x:Key="Str_Opt_DiscordHeader">Discord Integration &amp; Optimization</sys:String>
+    <sys:String x:Key="Str_Opt_DiscordModeLabel">Discord behavior during Game Mode</sys:String>
+    <sys:String x:Key="Str_Opt_DiscordWebhookCheck">Auto-upload screenshots to the Discord Webhook URL below</sys:String>
+    <sys:String x:Key="Str_Opt_AutoDetectHeader">Automatic Game Detection</sys:String>
+    <sys:String x:Key="Str_Opt_AutoOptimize">Automatically stop AI sessions &amp; optimize when a watched game launches</sys:String>
+    <sys:String x:Key="Str_Opt_AutoRestore">Automatically restore AI sessions when the game exits</sys:String>
+    <sys:String x:Key="Str_Opt_WatchedGamesLabel">Watched game process names (one per line, without .exe)</sys:String>
+
+    <!-- Tab 4: Capture & Recording -->
+    <sys:String x:Key="Str_Cap_VideoHeader">GPU-Accelerated Video Recording (FFmpeg)</sys:String>
+    <sys:String x:Key="Str_Cap_FfmpegChecking">FFmpeg Status: Checking...</sys:String>
+    <sys:String x:Key="Str_Cap_Recheck">Recheck</sys:String>
+    <sys:String x:Key="Str_Cap_InstallFfmpeg">⬇ Auto-Download &amp; Install FFmpeg (No winget required)</sys:String>
+    <sys:String x:Key="Str_Cap_FfmpegPathLabel">FFmpeg Executable Path (auto-filled after install)</sys:String>
+    <sys:String x:Key="Str_Cap_Browse">Browse</sys:String>
+    <sys:String x:Key="Str_Cap_MonitorLabel">Target Recording Monitor</sys:String>
+    <sys:String x:Key="Str_Cap_Scan">Scan</sys:String>
+    <sys:String x:Key="Str_Cap_EncoderLabel">Hardware Encoder</sys:String>
+    <sys:String x:Key="Str_Cap_BackendLabel">Capture Backend</sys:String>
+    <sys:String x:Key="Str_Cap_FpsLabel">Frame Rate (FPS)</sys:String>
+    <sys:String x:Key="Str_Cap_QualityLabel">Quality Preset</sys:String>
+    <sys:String x:Key="Str_Cap_DrawCursor">Show mouse cursor in recorded videos</sys:String>
+    <sys:String x:Key="Str_Cap_CaptureAudio">Record audio device (DirectShow)</sys:String>
+    <sys:String x:Key="Str_Cap_ScanAudio">Scan Devices</sys:String>
+    <sys:String x:Key="Str_Cap_RecDirLabel">Recordings Folder</sys:String>
+    <sys:String x:Key="Str_Cap_OpenDir">Open</sys:String>
+    <sys:String x:Key="Str_Cap_ShotHeader">Screenshot Settings</sys:String>
+    <sys:String x:Key="Str_Cap_ShotModeLabel">Capture Scope</sys:String>
+    <sys:String x:Key="Str_Cap_ShotFormatLabel">Image Format</sys:String>
+    <sys:String x:Key="Str_Cap_ShotClipboard">Copy screenshot to clipboard immediately</sys:String>
+    <sys:String x:Key="Str_Cap_ShotHideHud">Temporarily hide HUD overlay during screenshot</sys:String>
+    <sys:String x:Key="Str_Cap_ShotDirLabel">Screenshots Folder</sys:String>
+    <sys:String x:Key="Str_Cap_OverlayTip">💡 Overlay Tip: Uses a pure Win32 zero-injection topmost overlay with out-of-context WinEvent foreground tracking — 100% safe with anti-cheats (Vanguard, EAC, BattlEye, etc.). Works over DirectX 12 and Borderless Fullscreen games without stealing game focus when clicking HUD buttons.</sys:String>
+
+    <!-- Tab 5: HUD & Hotkeys -->
+    <sys:String x:Key="Str_HudTab_Header">Floating HUD &amp; App Settings</sys:String>
+    <sys:String x:Key="Str_HudTab_LanguageLabel">Language / 언어</sys:String>
+    <sys:String x:Key="Str_HudTab_OpacityLabel">HUD Opacity</sys:String>
+    <sys:String x:Key="Str_HudTab_TopMost">Always On Top</sys:String>
+    <sys:String x:Key="Str_HudTab_EdgeSnap">Snap to screen edges when dragging</sys:String>
+    <sys:String x:Key="Str_HudTab_Compact">Use Compact Mini-Pill HUD mode</sys:String>
+    <sys:String x:Key="Str_HudTab_ShowMetrics">Show live CPU / RAM / GPU / AI count on HUD</sys:String>
+    <sys:String x:Key="Str_HudTab_ShowFps">Show live FPS counter on HUD</sys:String>
+    <sys:String x:Key="Str_HudTab_ShowFrameTime">Show frame time (ms) next to FPS</sys:String>
+    <sys:String x:Key="Str_HudTab_ClickThrough">Enable Click-Through lock</sys:String>
+    <sys:String x:Key="Str_HudTab_Startup">Launch automatically at Windows startup (minimized to tray)</sys:String>
+    <sys:String x:Key="Str_HudTab_MinToTray">Minimize to system tray when closing Control Center</sys:String>
+    <sys:String x:Key="Str_HudTab_FpsEnginePrefix">FPS Engine: </sys:String>
+    <sys:String x:Key="Str_HudTab_FpsEngineDesc">Uses DXGI output frame counting under standard user privileges, and automatically enables the PresentMon-grade ETW engine when run as Administrator.</sys:String>
+    <sys:String x:Key="Str_HudTab_RestartAdmin">🛡 Restart as Administrator (Precision ETW FPS)</sys:String>
+    <sys:String x:Key="Str_HudTab_ResetPos">Reset HUD Position to Default</sys:String>
+    <sys:String x:Key="Str_Hotkeys_Header">Global Hotkeys (Work Inside Games)</sys:String>
+    <sys:String x:Key="Str_Hotkeys_Reset">Reset Default Hotkeys</sys:String>
+    <sys:String x:Key="Str_Hotkeys_Note">※ Click any field and press your desired shortcut (e.g. Ctrl + Alt + G, or F9) to bind immediately.</sys:String>
+
+    <!-- Footer -->
+    <sys:String x:Key="Str_Footer_Default">Settings are saved to %LocalAppData%\GameModeTool\settings.json when you click Save.</sys:String>
+    <sys:String x:Key="Str_Footer_SaveBtn">💾 Save &amp; Apply Settings</sys:String>
+
+</ResourceDictionary>

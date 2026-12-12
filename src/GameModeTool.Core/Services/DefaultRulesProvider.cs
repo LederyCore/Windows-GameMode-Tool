@@ -10,14 +10,14 @@ public static class DefaultRulesProvider
         new AiSessionRule
         {
             Id = "local-ollama",
-            DisplayName = "Ollama (로컬 LLM)",
+            DisplayName = AppLocalizer.T("Ollama (Local LLM)", "Ollama (로컬 LLM)"),
             Category = AiSessionCategory.LocalLlm,
             ProcessNames = new() { "ollama", "ollama app", "ollama_llama_server" },
             ServiceName = "Ollama",
             RestoreStrategy = RestoreStrategy.ServiceOrDaemon,
             RestoreCommand = "ollama serve",
             GracefulCloseFirst = true,
-            Description = "Ollama 백그라운드 서버 및 모델 러너 프로세스 종료/재시작"
+            Description = AppLocalizer.T("Stop/restart Ollama background server and model runner processes", "Ollama 백그라운드 서버 및 모델 러너 프로세스 종료/재시작")
         },
         new AiSessionRule
         {
@@ -27,7 +27,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "LM Studio", "lms" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "LM Studio 데스크톱 및 로컬 추론 서버"
+            Description = AppLocalizer.T("LM Studio desktop app and local inference server", "LM Studio 데스크톱 및 로컬 추론 서버")
         },
         new AiSessionRule
         {
@@ -39,7 +39,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "{exe} {args}",
             GracefulCloseFirst = false,
-            Description = "llama.cpp 기반 GGUF 로컬 LLM 서버"
+            Description = AppLocalizer.T("llama.cpp GGUF local LLM server", "llama.cpp 기반 GGUF 로컬 LLM 서버")
         },
         new AiSessionRule
         {
@@ -51,7 +51,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "{exe} {args}",
             GracefulCloseFirst = false,
-            Description = "ComfyUI 이미지/비디오 생성 서버 (VRAM 회수)"
+            Description = AppLocalizer.T("ComfyUI image/video generation server (frees VRAM)", "ComfyUI 이미지/비디오 생성 서버 (VRAM 회수)")
         },
         new AiSessionRule
         {
@@ -73,7 +73,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "koboldcpp" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "KoboldCpp 로컬 LLM 런타임"
+            Description = AppLocalizer.T("KoboldCpp local LLM runtime", "KoboldCpp 로컬 LLM 런타임")
         },
         new AiSessionRule
         {
@@ -83,7 +83,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "Jan" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "Jan 로컬 AI 데스크톱 앱"
+            Description = AppLocalizer.T("Jan local AI desktop app", "Jan 로컬 AI 데스크톱 앱")
         },
         new AiSessionRule
         {
@@ -95,7 +95,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "{exe} {args}",
             GracefulCloseFirst = false,
-            Description = "vLLM 추론 서버 또는 Open WebUI"
+            Description = AppLocalizer.T("vLLM inference server or Open WebUI", "vLLM 추론 서버 또는 Open WebUI")
         },
 
         // --- CLI AI Agents ---
@@ -109,7 +109,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "claude --continue",
             GracefulCloseFirst = false,
-            Description = "Claude Code 터미널 세션 (종료 전 작업 폴더를 저장해 --continue로 복구)"
+            Description = AppLocalizer.T("Claude Code terminal session (saves CWD and resumes with --continue)", "Claude Code 터미널 세션 (종료 전 작업 폴더를 저장해 --continue로 복구)")
         },
         new AiSessionRule
         {
@@ -121,7 +121,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "gemini",
             GracefulCloseFirst = false,
-            Description = "Google Gemini CLI 세션 (작업 폴더에서 터미널 재실행)"
+            Description = AppLocalizer.T("Google Gemini CLI session (reopens in original working directory)", "Google Gemini CLI 세션 (작업 폴더에서 터미널 재실행)")
         },
         new AiSessionRule
         {
@@ -133,7 +133,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "codex resume --last",
             GracefulCloseFirst = false,
-            Description = "OpenAI Codex CLI 세션 (작업 폴더에서 마지막 세션 복구)"
+            Description = AppLocalizer.T("OpenAI Codex CLI session (resumes last session in working directory)", "OpenAI Codex CLI 세션 (작업 폴더에서 마지막 세션 복구)")
         },
         new AiSessionRule
         {
@@ -145,7 +145,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "aider",
             GracefulCloseFirst = false,
-            Description = "Aider 터미널 코딩 에이전트"
+            Description = AppLocalizer.T("Aider terminal coding agent", "Aider 터미널 코딩 에이전트")
         },
         new AiSessionRule
         {
@@ -157,7 +157,7 @@ public static class DefaultRulesProvider
             RestoreStrategy = RestoreStrategy.TerminalCommand,
             RestoreCommand = "opencode",
             GracefulCloseFirst = false,
-            Description = "OpenCode 터미널 AI 에이전트"
+            Description = AppLocalizer.T("OpenCode terminal AI agent", "OpenCode 터미널 AI 에이전트")
         },
 
         // --- Desktop AI Apps ---
@@ -169,7 +169,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "Claude" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "Anthropic Claude 데스크톱 앱"
+            Description = AppLocalizer.T("Anthropic Claude desktop app", "Anthropic Claude 데스크톱 앱")
         },
         new AiSessionRule
         {
@@ -179,7 +179,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "ChatGPT" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "OpenAI ChatGPT 데스크톱 앱"
+            Description = AppLocalizer.T("OpenAI ChatGPT desktop app", "OpenAI ChatGPT 데스크톱 앱")
         },
         new AiSessionRule
         {
@@ -189,7 +189,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "Antigravity" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "Google Antigravity 에이전트 IDE"
+            Description = AppLocalizer.T("Google Antigravity agentic IDE", "Google Antigravity 에이전트 IDE")
         },
         new AiSessionRule
         {
@@ -199,7 +199,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "Cursor" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "Cursor AI 코드 에디터"
+            Description = AppLocalizer.T("Cursor AI code editor", "Cursor AI 코드 에디터")
         },
         new AiSessionRule
         {
@@ -209,7 +209,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "Windsurf" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "Windsurf AI 코드 에디터"
+            Description = AppLocalizer.T("Windsurf AI code editor", "Windsurf AI 코드 에디터")
         },
         new AiSessionRule
         {
@@ -219,7 +219,7 @@ public static class DefaultRulesProvider
             ProcessNames = new() { "Perplexity" },
             RestoreStrategy = RestoreStrategy.Executable,
             GracefulCloseFirst = true,
-            Description = "Perplexity AI 데스크톱 앱"
+            Description = AppLocalizer.T("Perplexity AI desktop app", "Perplexity AI 데스크톱 앱")
         }
     };
 

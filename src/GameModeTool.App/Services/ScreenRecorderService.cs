@@ -18,7 +18,7 @@ public sealed partial class ScreenRecorderService : IDisposable
     private DateTimeOffset? _recordingStartUtc;
     private string? _currentOutputPath;
     private HashSet<string>? _cachedEncoders;
-    private string _cachedEncoderSummary = "확인 안 됨";
+    private string _cachedEncoderSummary = AppLocalizer.T("Not checked", "확인 안 됨");
 
     public bool IsRecording => _ffmpegProcess is not null && !_ffmpegProcess.HasExited;
     public TimeSpan Elapsed => IsRecording && _recordingStartUtc.HasValue
@@ -38,20 +38,27 @@ public sealed partial class ScreenRecorderService : IDisposable
         {
             var s = screens[i];
             var b = s.Bounds;
-            var primaryTag = s.Primary ? " [주 모니터]" : string.Empty;
-            var label = $"모니터 {i + 1}{primaryTag} — {b.Width}×{b.Height}";
+            var primaryTag = s.Primary ? AppLocalizer.T(" [Primary]", " [주 모니터]") : string.Empty;
+            var label = AppLocalizer.T(
+                $"Monitor {i + 1}{primaryTag} — {b.Width}×{b.Height}",
+                $"모니터 {i + 1}{primaryTag} — {b.Width}×{b.Height}");
             list.Add(new MonitorOption(i, label, b.X, b.Y, b.Width, b.Height, s.Primary));
         }
 
         if (screens.Length > 1)
         {
             var vs = WinForms.SystemInformation.VirtualScreen;
-            list.Add(new MonitorOption(-1, $"전체 모니터 통합 — {vs.Width}×{vs.Height}", vs.X, vs.Y, vs.Width, vs.Height, false));
+            list.Add(new MonitorOption(
+                -1,
+                AppLocalizer.T(
+                    $"All Monitors Combined — {vs.Width}×{vs.Height}",
+                    $"전체 모니터 통합 — {vs.Width}×{vs.Height}"),
+                vs.X, vs.Y, vs.Width, vs.Height, false));
         }
 
         if (list.Count == 0)
         {
-            list.Add(new MonitorOption(0, "기본 모니터", 0, 0, 1920, 1080, true));
+            list.Add(new MonitorOption(0, AppLocalizer.T("Default Monitor", "기본 모니터"), 0, 0, 1920, 1080, true));
         }
 
         return list;
@@ -80,20 +87,22 @@ public sealed partial class ScreenRecorderService : IDisposable
             if (output is null)
             {
                 _cachedEncoders = new HashSet<string>();
-                _cachedEncoderSummary = "FFmpeg 미설치";
+                _cachedEncoderSummary = AppLocalizer.T("FFmpeg not installed", "FFmpeg 미설치");
                 return (false, _cachedEncoderSummary, _cachedEncoders);
             }
 
             var encoders = FfmpegCommandBuilder.ParseAvailableEncoders(output);
             _cachedEncoders = encoders;
             var best = FfmpegCommandBuilder.SelectVideoEncoder(VideoEncoderPreference.Auto, encoders);
-            _cachedEncoderSummary = $"사용 가능 (최적 인코더: {best})";
+            _cachedEncoderSummary = AppLocalizer.T(
+                $"Ready (Best encoder: {best})",
+                $"사용 가능 (최적 인코더: {best})");
             return (true, _cachedEncoderSummary, encoders);
         }
         catch
         {
             _cachedEncoders = new HashSet<string>();
-            _cachedEncoderSummary = "FFmpeg 미설치";
+            _cachedEncoderSummary = AppLocalizer.T("FFmpeg not installed", "FFmpeg 미설치");
             return (false, _cachedEncoderSummary, _cachedEncoders);
         }
     }
@@ -126,7 +135,7 @@ public sealed partial class ScreenRecorderService : IDisposable
     public async Task<(bool Started, string Message)> StartRecordingAsync(RecordingOptions options)
     {
         if (IsRecording)
-            return (false, "이미 녹화가 진행 중입니다.");
+            return (false, AppLocalizer.T("Recording is already in progress.", "이미 녹화가 진행 중입니다."));
 
         var exe = ResolveFfmpegExecutable(options.FfmpegPath);
         if (_cachedEncoders is null || _cachedEncoders.Count == 0)
@@ -134,7 +143,9 @@ public sealed partial class ScreenRecorderService : IDisposable
             var (available, _, _) = await ProbeFfmpegAsync(exe);
             if (!available)
             {
-                return (false, "FFmpeg를 찾을 수 없습니다. 설정 > 캡처 & 녹화에서 FFmpeg를 설치하거나 경로를 지정해 주세요.");
+                return (false, AppLocalizer.T(
+                    "FFmpeg not found. Open Capture & Record to auto-install FFmpeg or set its path.",
+                    "FFmpeg를 찾을 수 없습니다. 설정 > 캡처 & 녹화에서 FFmpeg를 설치하거나 경로를 지정해 주세요."));
             }
         }
 
@@ -177,7 +188,7 @@ public sealed partial class ScreenRecorderService : IDisposable
             };
 
             if (!proc.Start())
-                return (false, "FFmpeg 프로세스를 시작하지 못했습니다.");
+                return (false, AppLocalizer.T("Failed to start FFmpeg process.", "FFmpeg 프로세스를 시작하지 못했습니다."));
 
             // Drain stderr asynchronously so buffer never blocks FFmpeg.
             proc.BeginErrorReadLine();
@@ -186,7 +197,9 @@ public sealed partial class ScreenRecorderService : IDisposable
             await Task.Delay(350);
             if (proc.HasExited)
             {
-                return (false, $"녹화 시작 실패 (FFmpeg 종료 코드: {proc.ExitCode}). 인코더 또는 캡처 백엔드를 확인해 주세요.");
+                return (false, AppLocalizer.T(
+                    $"Recording failed to start (FFmpeg exit code: {proc.ExitCode}). Check encoder or capture backend.",
+                    $"녹화 시작 실패 (FFmpeg 종료 코드: {proc.ExitCode}). 인코더 또는 캡처 백엔드를 확인해 주세요."));
             }
 
             _ffmpegProcess = proc;
@@ -194,11 +207,13 @@ public sealed partial class ScreenRecorderService : IDisposable
             _recordingStartUtc = DateTimeOffset.UtcNow;
             RecordingStateChanged?.Invoke(this, true);
 
-            return (true, $"녹화 시작 ({encoder}, {options.FrameRate}fps)");
+            return (true, AppLocalizer.T(
+                $"Recording started ({encoder}, {options.FrameRate}fps)",
+                $"녹화 시작 ({encoder}, {options.FrameRate}fps)"));
         }
         catch (Exception ex)
         {
-            return (false, $"녹화 시작 오류: {ex.Message}");
+            return (false, AppLocalizer.T($"Recording start error: {ex.Message}", $"녹화 시작 오류: {ex.Message}"));
         }
     }
 
@@ -211,7 +226,7 @@ public sealed partial class ScreenRecorderService : IDisposable
             _ffmpegProcess = null;
             _recordingStartUtc = null;
             RecordingStateChanged?.Invoke(this, false);
-            return (false, path, "진행 중인 녹화가 없습니다.");
+            return (false, path, AppLocalizer.T("No active recording to stop.", "진행 중인 녹화가 없습니다."));
         }
 
         try
@@ -248,7 +263,9 @@ public sealed partial class ScreenRecorderService : IDisposable
             RecordingStateChanged?.Invoke(this, false);
         }
 
-        return (true, path, $"녹화 저장 완료: {Path.GetFileName(path)}");
+        return (true, path, AppLocalizer.T(
+            $"Recording saved: {Path.GetFileName(path)}",
+            $"녹화 저장 완료: {Path.GetFileName(path)}"));
     }
 
     private static string ResolveFfmpegExecutable(string configured)

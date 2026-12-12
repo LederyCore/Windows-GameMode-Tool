@@ -85,7 +85,7 @@ public sealed class GameOptimizerService
             if (SetWindowsGameModeEnabled(true))
             {
                 result.GameModeEnabled = true;
-                result.Logs.Add("Windows 게임 모드 활성화 완료");
+                result.Logs.Add(AppLocalizer.T("Windows Game Mode enabled", "Windows 게임 모드 활성화 완료"));
             }
         }
 
@@ -102,8 +102,8 @@ public sealed class GameOptimizerService
             {
                 result.PowerPlanSwitched = true;
                 result.Logs.Add(settings.Optimization.PreferUltimatePerformancePlan
-                    ? "전원 관리: 최고 성능(Ultimate Performance) 전환 완료"
-                    : "전원 관리: 고성능(High Performance) 전환 완료");
+                    ? AppLocalizer.T("Power plan switched to Ultimate Performance", "전원 관리: 최고 성능(Ultimate Performance) 전환 완료")
+                    : AppLocalizer.T("Power plan switched to High Performance", "전원 관리: 고성능(High Performance) 전환 완료"));
             }
         }
 
@@ -111,7 +111,9 @@ public sealed class GameOptimizerService
         if (settings.Optimization.TrimBackgroundMemory)
         {
             result.TrimmedProcessCount = TrimBackgroundProcessMemory(settings.Optimization.WatchedGameProcesses);
-            result.Logs.Add($"백그라운드 프로세스 {result.TrimmedProcessCount}개 메모리 정리 완료");
+            result.Logs.Add(AppLocalizer.T(
+                $"Trimmed memory for {result.TrimmedProcessCount} background process(es)",
+                $"백그라운드 프로세스 {result.TrimmedProcessCount}개 메모리 정리 완료"));
         }
 
         // 6. Apply Discord optimization mode (keep / low-priority + RAM trim / close & restore).
@@ -126,7 +128,9 @@ public sealed class GameOptimizerService
         {
             if (TryBoostForegroundGame(settings.Optimization.WatchedGameProcesses, out var boostedName))
             {
-                result.Logs.Add($"게임 프로세스 우선순위 상승: {boostedName}");
+                result.Logs.Add(AppLocalizer.T(
+                    $"Boosted game process priority: {boostedName}",
+                    $"게임 프로세스 우선순위 상승: {boostedName}"));
             }
         }
 
@@ -135,8 +139,12 @@ public sealed class GameOptimizerService
 
         result.Success = true;
         result.Summary = savedEntries.Count > 0
-            ? $"최적화 완료: AI 세션 {savedEntries.Count}개 종료 ({result.FreedMemoryMb:F0} MB 회수)"
-            : $"최적화 완료: 게임 모드 활성화 & 백그라운드 {result.TrimmedProcessCount}개 정리";
+            ? AppLocalizer.T(
+                $"Optimized: stopped {savedEntries.Count} AI session(s) ({result.FreedMemoryMb:F0} MB freed)",
+                $"최적화 완료: AI 세션 {savedEntries.Count}개 종료 ({result.FreedMemoryMb:F0} MB 회수)")
+            : AppLocalizer.T(
+                $"Optimized: Game Mode ON & trimmed {result.TrimmedProcessCount} background process(es)",
+                $"최적화 완료: 게임 모드 활성화 & 백그라운드 {result.TrimmedProcessCount}개 정리");
 
         return result;
     }
@@ -149,7 +157,9 @@ public sealed class GameOptimizerService
         if (snapshot is null)
         {
             result.Success = false;
-            result.Summary = "복구할 저장된 AI 세션 스냅샷이 없습니다.";
+            result.Summary = AppLocalizer.T(
+                "No saved AI session snapshot found to restore.",
+                "복구할 저장된 AI 세션 스냅샷이 없습니다.");
             return result;
         }
 
@@ -181,7 +191,9 @@ public sealed class GameOptimizerService
             if (_powerPlanManager.SetActivePowerPlan(prevGuid))
             {
                 result.PowerPlanRestored = true;
-                result.Logs.Add("이전 Windows 전원 관리 옵션으로 복원 완료");
+                result.Logs.Add(AppLocalizer.T(
+                    "Restored previous Windows power plan",
+                    "이전 Windows 전원 관리 옵션으로 복원 완료"));
             }
         }
 
@@ -195,8 +207,12 @@ public sealed class GameOptimizerService
 
         result.Success = true;
         result.Summary = restored > 0
-            ? $"복구 완료: AI 세션 {restored}개 재실행" + (failed > 0 ? $" (실패 {failed}개)" : "")
-            : "게임 모드 해제 및 이전 시스템 설정 복원 완료";
+            ? AppLocalizer.T(
+                $"Restored {restored} AI session(s)" + (failed > 0 ? $" ({failed} failed)" : ""),
+                $"복구 완료: AI 세션 {restored}개 재실행" + (failed > 0 ? $" (실패 {failed}개)" : ""))
+            : AppLocalizer.T(
+                "Game Mode ended & previous system settings restored",
+                "게임 모드 해제 및 이전 시스템 설정 복원 완료");
 
         return result;
     }
@@ -335,7 +351,7 @@ public sealed class GameOptimizerService
             {
                 sc.Stop();
                 sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(5));
-                log = $"Windows 서비스 중지: {serviceName}";
+                log = AppLocalizer.T($"Stopped Windows service: {serviceName}", $"Windows 서비스 중지: {serviceName}");
                 return true;
             }
             log = null;
@@ -358,7 +374,7 @@ public sealed class GameOptimizerService
             {
                 sc.Start();
                 sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(5));
-                log = $"Windows 서비스 재시작: {serviceName}";
+                log = AppLocalizer.T($"Restarted Windows service: {serviceName}", $"Windows 서비스 재시작: {serviceName}");
                 return true;
             }
             log = null;

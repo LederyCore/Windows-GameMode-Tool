@@ -104,13 +104,17 @@ public sealed class AiSessionController
             }
             catch (Exception ex)
             {
-                logs.Add($"[경고] {session.DisplayName} (PID {session.Pid}) 종료 실패: {ex.Message}");
+                logs.Add(AppLocalizer.T(
+                    $"[Warn] Failed to stop {session.DisplayName} (PID {session.Pid}): {ex.Message}",
+                    $"[경고] {session.DisplayName} (PID {session.Pid}) 종료 실패: {ex.Message}"));
             }
         }
 
         foreach (var entry in restoreEntries)
         {
-            logs.Add($"종료됨: {entry.DisplayName} ({entry.FreedMemoryMb:F1} MB 회수)");
+            logs.Add(AppLocalizer.T(
+                $"Stopped: {entry.DisplayName} ({entry.FreedMemoryMb:F1} MB freed)",
+                $"종료됨: {entry.DisplayName} ({entry.FreedMemoryMb:F1} MB 회수)"));
         }
 
         return (restoreEntries, killedCount, logs);
@@ -152,22 +156,26 @@ public sealed class AiSessionController
                         UseShellExecute = true
                     });
                     restored += cliEntries.Count;
-                    logs.Add($"Windows Terminal 멀티 탭으로 CLI AI 세션 {cliEntries.Count}개 복구 완료");
+                    logs.Add(AppLocalizer.T(
+                        $"Restored {cliEntries.Count} CLI AI session(s) in Windows Terminal tabs",
+                        $"Windows Terminal 멀티 탭으로 CLI AI 세션 {cliEntries.Count}개 복구 완료"));
                 }
                 catch (Exception ex)
                 {
-                    logs.Add($"[경고] Windows Terminal 통합 실행 실패 ({ex.Message}), 개별 복구 시도...");
+                    logs.Add(AppLocalizer.T(
+                        $"[Warn] Windows Terminal multi-tab launch failed ({ex.Message}); falling back to individual launch...",
+                        $"[경고] Windows Terminal 통합 실행 실패 ({ex.Message}), 개별 복구 시도..."));
                     foreach (var cli in cliEntries)
                     {
                         if (TryLaunchCliSession(cli, useWindowsTerminal: false, out var err))
                         {
                             restored++;
-                            logs.Add($"복구됨 (CLI): {cli.DisplayName}");
+                            logs.Add(AppLocalizer.T($"Restored (CLI): {cli.DisplayName}", $"복구됨 (CLI): {cli.DisplayName}"));
                         }
                         else
                         {
                             failed++;
-                            logs.Add($"[실패] {cli.DisplayName}: {err}");
+                            logs.Add(AppLocalizer.T($"[Failed] {cli.DisplayName}: {err}", $"[실패] {cli.DisplayName}: {err}"));
                         }
                     }
                 }
@@ -179,12 +187,15 @@ public sealed class AiSessionController
                     if (TryLaunchCliSession(cli, wtAvailable, out var err))
                     {
                         restored++;
-                        logs.Add($"복구됨 (CLI): {cli.DisplayName} ({cli.WorkingDirectory ?? "기본 폴더"})");
+                        var folder = cli.WorkingDirectory ?? AppLocalizer.T("default folder", "기본 폴더");
+                        logs.Add(AppLocalizer.T(
+                            $"Restored (CLI): {cli.DisplayName} ({folder})",
+                            $"복구됨 (CLI): {cli.DisplayName} ({folder})"));
                     }
                     else
                     {
                         failed++;
-                        logs.Add($"[실패] {cli.DisplayName}: {err}");
+                        logs.Add(AppLocalizer.T($"[Failed] {cli.DisplayName}: {err}", $"[실패] {cli.DisplayName}: {err}"));
                     }
                     await Task.Delay(200);
                 }
@@ -201,12 +212,12 @@ public sealed class AiSessionController
                     if (TryRestoreServiceOrDaemon(entry, out var detail))
                     {
                         restored++;
-                        logs.Add($"복구됨: {entry.DisplayName} ({detail})");
+                        logs.Add(AppLocalizer.T($"Restored: {entry.DisplayName} ({detail})", $"복구됨: {entry.DisplayName} ({detail})"));
                     }
                     else
                     {
                         failed++;
-                        logs.Add($"[실패] {entry.DisplayName}: {detail}");
+                        logs.Add(AppLocalizer.T($"[Failed] {entry.DisplayName}: {detail}", $"[실패] {entry.DisplayName}: {detail}"));
                     }
                 }
                 else if (entry.RestoreStrategy == RestoreStrategy.CustomCommand)
@@ -221,7 +232,7 @@ public sealed class AiSessionController
                         WindowStyle = ProcessWindowStyle.Hidden
                     });
                     restored++;
-                    logs.Add($"복구됨 (커스텀): {entry.DisplayName}");
+                    logs.Add(AppLocalizer.T($"Restored (Custom): {entry.DisplayName}", $"복구됨 (커스텀): {entry.DisplayName}"));
                 }
                 else
                 {
@@ -237,19 +248,21 @@ public sealed class AiSessionController
                             UseShellExecute = true
                         });
                         restored++;
-                        logs.Add($"복구됨 (앱): {entry.DisplayName}");
+                        logs.Add(AppLocalizer.T($"Restored (App): {entry.DisplayName}", $"복구됨 (앱): {entry.DisplayName}"));
                     }
                     else
                     {
                         failed++;
-                        logs.Add($"[실패] {entry.DisplayName}: 실행 파일 경로를 찾을 수 없음");
+                        logs.Add(AppLocalizer.T(
+                            $"[Failed] {entry.DisplayName}: executable path not found",
+                            $"[실패] {entry.DisplayName}: 실행 파일 경로를 찾을 수 없음"));
                     }
                 }
             }
             catch (Exception ex)
             {
                 failed++;
-                logs.Add($"[실패] {entry.DisplayName}: {ex.Message}");
+                logs.Add(AppLocalizer.T($"[Failed] {entry.DisplayName}: {ex.Message}", $"[실패] {entry.DisplayName}: {ex.Message}"));
             }
 
             await Task.Delay(150);
@@ -270,7 +283,9 @@ public sealed class AiSessionController
                     sc.Start();
                     sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(5));
                 }
-                detail = $"Windows 서비스 '{entry.ServiceName}' 시작됨";
+                detail = AppLocalizer.T(
+                    $"Started Windows service '{entry.ServiceName}'",
+                    $"Windows 서비스 '{entry.ServiceName}' 시작됨");
                 return true;
             }
             catch
@@ -287,7 +302,7 @@ public sealed class AiSessionController
                 WorkingDirectory = SafeWorkingDirectory(Path.GetDirectoryName(entry.ExecutablePath)),
                 UseShellExecute = true
             });
-            detail = "실행 파일 재시작됨";
+            detail = AppLocalizer.T("Executable relaunched", "실행 파일 재시작됨");
             return true;
         }
 
@@ -302,11 +317,11 @@ public sealed class AiSessionController
                 UseShellExecute = true,
                 WindowStyle = ProcessWindowStyle.Hidden
             });
-            detail = $"데몬 명령 실행 ({cmd})";
+            detail = AppLocalizer.T($"Daemon command launched ({cmd})", $"데몬 명령 실행 ({cmd})");
             return true;
         }
 
-        detail = "복구할 서비스 또는 실행 경로가 없습니다.";
+        detail = AppLocalizer.T("No service or executable path available to restore.", "복구할 서비스 또는 실행 경로가 없습니다.");
         return false;
     }
 

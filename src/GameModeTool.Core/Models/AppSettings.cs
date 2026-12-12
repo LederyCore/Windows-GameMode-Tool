@@ -62,9 +62,17 @@ public sealed class OptimizationSettings
     };
 }
 
+public enum AppLanguage
+{
+    Auto,
+    English,
+    Korean
+}
+
 public sealed class AppSettings
 {
     public int SchemaVersion { get; set; } = 2;
+    public AppLanguage Language { get; set; } = AppLanguage.Auto;
     public bool StartWithWindows { get; set; } = false;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public HudSettings Hud { get; set; } = new();

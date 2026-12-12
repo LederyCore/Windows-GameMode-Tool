@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using GameModeTool.App.Native;
 using GameModeTool.Core.Models;
+using GameModeTool.Core.Services;
 
 namespace GameModeTool.App.Services;
 
@@ -60,7 +61,9 @@ public sealed class DiscordOptimizerService
                 }
 
                 snapshot.DiscordPriorityLowered = true;
-                return $"Discord 저부하 최적화 적용 (음성 유지, 프로세스 {lowered}개 우선순위 낮춤 / {trimmed}개 RAM 정리)";
+                return AppLocalizer.T(
+                    $"Discord low-load mode applied (voice kept, {lowered} process(es) lowered / {trimmed} RAM trimmed)",
+                    $"Discord 저부하 최적화 적용 (음성 유지, 프로세스 {lowered}개 우선순위 낮춤 / {trimmed}개 RAM 정리)");
             }
 
             if (settings.ActionDuringGameMode == DiscordActionMode.CloseAndRestore)
@@ -107,7 +110,9 @@ public sealed class DiscordOptimizerService
                     catch { /* ignore */ }
                 }
 
-                return $"Discord 완전 종료 완료 (프로세스 {closed}개, 복구 시 자동 재실행)";
+                return AppLocalizer.T(
+                    $"Closed Discord ({closed} process(es), will auto-relaunch on restore)",
+                    $"Discord 완전 종료 완료 (프로세스 {closed}개, 복구 시 자동 재실행)");
             }
 
             return null;
@@ -144,7 +149,9 @@ public sealed class DiscordOptimizerService
             }
 
             if (restored > 0)
-                return $"Discord 우선순위 정상(Normal) 복원 완료 ({restored}개)";
+                return AppLocalizer.T(
+                    $"Restored Discord priority to Normal ({restored} process(es))",
+                    $"Discord 우선순위 정상(Normal) 복원 완료 ({restored}개)");
         }
 
         if (!string.IsNullOrWhiteSpace(snapshot.StoppedDiscordExecutablePath))
@@ -167,7 +174,7 @@ public sealed class DiscordOptimizerService
                         WorkingDirectory = parentDir!,
                         UseShellExecute = true
                     });
-                    return "Discord 자동 재실행 완료";
+                    return AppLocalizer.T("Relaunched Discord", "Discord 자동 재실행 완료");
                 }
 
                 if (File.Exists(exePath))
@@ -178,12 +185,14 @@ public sealed class DiscordOptimizerService
                         WorkingDirectory = appDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                         UseShellExecute = true
                     });
-                    return "Discord 자동 재실행 완료";
+                    return AppLocalizer.T("Relaunched Discord", "Discord 자동 재실행 완료");
                 }
             }
             catch (Exception ex)
             {
-                return $"[경고] Discord 재실행 실패: {ex.Message}";
+                return AppLocalizer.T(
+                    $"[Warn] Failed to relaunch Discord: {ex.Message}",
+                    $"[경고] Discord 재실행 실패: {ex.Message}");
             }
         }
 
@@ -193,10 +202,10 @@ public sealed class DiscordOptimizerService
     public async Task<(bool Success, string Message)> SendScreenshotToWebhookAsync(string webhookUrl, string imagePath)
     {
         if (string.IsNullOrWhiteSpace(webhookUrl) || !Uri.TryCreate(webhookUrl.Trim(), UriKind.Absolute, out var uri))
-            return (false, "유효하지 않은 Discord Webhook URL입니다.");
+            return (false, AppLocalizer.T("Invalid Discord Webhook URL.", "유효하지 않은 Discord Webhook URL입니다."));
 
         if (!File.Exists(imagePath))
-            return (false, "전송할 스크린샷 파일이 없습니다.");
+            return (false, AppLocalizer.T("Screenshot file not found.", "전송할 스크린샷 파일이 없습니다."));
 
         try
         {
@@ -206,17 +215,21 @@ public sealed class DiscordOptimizerService
             var ext = Path.GetExtension(imagePath).ToLowerInvariant();
             fileContent.Headers.ContentType = new MediaTypeHeaderValue(ext == ".jpg" || ext == ".jpeg" ? "image/jpeg" : "image/png");
             form.Add(fileContent, "file", Path.GetFileName(imagePath));
-            form.Add(new StringContent($"📸 **GameMode HUD 스크린샷** (`{DateTime.Now:yyyy-MM-dd HH:mm:ss}`)"), "content");
+            form.Add(new StringContent(AppLocalizer.T(
+                $"📸 **GameMode HUD Screenshot** (`{DateTime.Now:yyyy-MM-dd HH:mm:ss}`)",
+                $"📸 **GameMode HUD 스크린샷** (`{DateTime.Now:yyyy-MM-dd HH:mm:ss}`)")), "content");
 
             using var resp = await WebhookHttp.PostAsync(uri, form);
             if (resp.IsSuccessStatusCode)
-                return (true, "Discord 채널로 스크린샷 전송 완료");
+                return (true, AppLocalizer.T("Screenshot sent to Discord channel", "Discord 채널로 스크린샷 전송 완료"));
 
-            return (false, $"Discord 전송 실패 (HTTP {(int)resp.StatusCode})");
+            return (false, AppLocalizer.T(
+                $"Discord upload failed (HTTP {(int)resp.StatusCode})",
+                $"Discord 전송 실패 (HTTP {(int)resp.StatusCode})"));
         }
         catch (Exception ex)
         {
-            return (false, $"Discord 전송 오류: {ex.Message}");
+            return (false, AppLocalizer.T($"Discord upload error: {ex.Message}", $"Discord 전송 오류: {ex.Message}"));
         }
     }
 

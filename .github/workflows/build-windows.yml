@@ -86,12 +86,12 @@ jobs:
           body: |
             ### Windows GameMode HUD ${{ github.ref_name }}
 
-            - **원클릭 게임 최적화 & AI 세션 종료/복구** (Ollama, LM Studio, ComfyUI, Claude Code/Desktop, Gemini CLI, Codex CLI, Cursor, Antigravity 등)
-            - **항상 최상단 플로팅 HUD + 실시간 FPS 카운터 + 앱 완전 종료(`⏻`) 버튼**
-            - **Discord 최적화 & Webhook 스크린샷 자동 전송** (음성 유지 저부하 모드 / 완전 종료 후 자동 재실행)
-            - **내장 FFmpeg 자동 다운로더** (`winget` 없이 버튼 클릭 한 번으로 다운로드 및 GPU 하드웨어 인코더 자동 설정)
-            - **전역 단축키 & 커스텀 앱 아이콘**
+            - **Automatic System Language Support (English / Korean)**: Follows Windows UI language automatically with live switching (`Auto` / `English` / `한국어`) in Settings.
+            - **One-Click Game Optimization & AI Session Suspend / Restore**: Ollama, LM Studio, ComfyUI, Claude Code/Desktop, Gemini CLI, Codex CLI, Cursor, Windsurf, Antigravity, and more.
+            - **Anti-Cheat Safe Always-On-Top Floating HUD & 3-Tier Real-Time FPS Engine**: Zero-injection Win32 overlay, jitter-free fixed-width telemetry strip, ETW PresentMon + standard-user DXGI output FPS counter, and full exit (`⏻`) button.
+            - **Discord Optimizer & Webhook Screenshot Sharing**: Low-load mode (keeps voice chat) or full close & auto-restore.
+            - **Built-in FFmpeg Downloader & Multi-Monitor GPU Recording**: One-click FFmpeg setup (`nvenc` / `amf` / `qsv` / `x264`) without `winget`.
 
-            > **다운로드 안내:** `GameModeHUD.exe`를 바로 받아 실행하세요 (`.NET 8` 내장 단일 실행 파일).
-            > 처음 실행 시 Windows SmartScreen 경고가 뜨는 경우, `GameModeHUD.exe` 우클릭 → **속성** → **차단 해제** 체크 후 적용하거나 `추가 정보 → 실행`을 눌러 주세요.
+            > **Quick Start:** Download and run `GameModeHUD.exe` directly (self-contained `.NET 8` single-file binary).
+            > If Windows SmartScreen appears on first run, right-click `GameModeHUD.exe` → **Properties** → check **Unblock** → **Apply**, or click **More info → Run anyway**.
           generate_release_notes: true

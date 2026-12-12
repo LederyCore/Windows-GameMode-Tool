@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using GameModeTool.Core.Models;
+using GameModeTool.Core.Services;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -42,7 +43,7 @@ public partial class HotkeyInputBox : WpfUserControl
     {
         if (BindingData is null || BindingData.VirtualKey <= 0)
         {
-            DisplayText.Text = "미설정 (클릭하여 입력)";
+            DisplayText.Text = AppLocalizer.T("Unassigned (click to set)", "미설정 (클릭하여 입력)");
             DisplayText.Foreground = new SolidColorBrush(WpfColor.FromRgb(139, 148, 158));
         }
         else
@@ -61,7 +62,7 @@ public partial class HotkeyInputBox : WpfUserControl
     private void OnGotFocus(object sender, RoutedEventArgs e)
     {
         BoxBorder.BorderBrush = new SolidColorBrush(WpfColor.FromRgb(56, 189, 248));
-        DisplayText.Text = "원하는 키 조합을 누르세요...";
+        DisplayText.Text = AppLocalizer.T("Press desired shortcut...", "원하는 키 조합을 누르세요...");
         DisplayText.Foreground = new SolidColorBrush(WpfColor.FromRgb(245, 158, 11));
     }
 
@@ -102,7 +103,7 @@ public partial class HotkeyInputBox : WpfUserControl
         bool isFunctionKey = key >= Key.F1 && key <= Key.F12;
         if (mods == HotkeyModifiers.None && !isFunctionKey)
         {
-            DisplayText.Text = "Ctrl / Alt / Shift 조합 또는 F1~F12 필요";
+            DisplayText.Text = AppLocalizer.T("Requires Ctrl / Alt / Shift or F1-F12", "Ctrl / Alt / Shift 조합 또는 F1~F12 필요");
             return;
         }
 

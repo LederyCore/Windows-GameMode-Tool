@@ -9,3 +9,9 @@ artifacts/
 TestResults/
 .DS_Store
 Thumbs.db
+*.pfx
+*.p12
+.env
+.env.*
+settings.json
+sessions_snapshot.json
