@@ -1,0 +1,70 @@
+name: Build Windows GameMode HUD
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore GameModeTool.sln
+
+      - name: Build solution
+        run: dotnet build GameModeTool.sln -c Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test tests/GameModeTool.Core.Tests/GameModeTool.Core.Tests.csproj -c Release --no-build --verbosity normal
+
+      - name: Publish self-contained single-file Windows exe
+        run: |
+          dotnet publish src/GameModeTool.App/GameModeTool.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -o publish/win-x64
+
+      - name: Package zip archive
+        shell: pwsh
+        run: |
+          Compress-Archive -Path publish/win-x64/* -DestinationPath GameModeHUD-win-x64.zip -Force
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameModeHUD-win-x64
+          path: |
+            publish/win-x64/GameModeHUD.exe
+            GameModeHUD-win-x64.zip
+          retention-days: 30
+
+      - name: Create GitHub Release on tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            publish/win-x64/GameModeHUD.exe
+            GameModeHUD-win-x64.zip
+          generate_release_notes: true
