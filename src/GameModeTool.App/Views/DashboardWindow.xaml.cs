@@ -13,12 +13,26 @@ namespace GameModeTool.App.Views;
 
 public partial class DashboardWindow : Window
 {
+    private sealed record DiscordModeOption(DiscordActionMode Mode, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    private static readonly DiscordModeOption[] DiscordModeOptions =
+    {
+        new(DiscordActionMode.KeepRunning, "유지 (변경 안 함)"),
+        new(DiscordActionMode.LowPriorityAndTrim, "음성 유지 + 저부하 모드 (우선순위 낮춤 & RAM 정리)"),
+        new(DiscordActionMode.CloseAndRestore, "완전 종료 후 복구 시 자동 재실행")
+    };
+
     private readonly HudViewModel _viewModel;
     private readonly AppSettings _settings;
     private readonly ScreenRecorderService _recorder;
+    private readonly FfmpegInstallerService _ffmpegInstaller;
     private readonly Dictionary<HotkeyAction, HotkeyInputBox> _hotkeyBoxes = new();
     private AiSessionRule? _selectedRule;
     private bool _isLoadingUi;
+    private bool _isInstallingFfmpeg;
 
     public event EventHandler? OptimizeRequested;
     public event EventHandler? RestoreRequested;
@@ -28,14 +42,20 @@ public partial class DashboardWindow : Window
     public event EventHandler? RefreshSessionsRequested;
     public event EventHandler? ResetHudPositionRequested;
     public event EventHandler? SettingsSaved;
+    public event EventHandler? ExitRequested;
     public event EventHandler<double>? HudOpacityLiveChanged;
 
-    public DashboardWindow(HudViewModel viewModel, AppSettings settings, ScreenRecorderService recorder)
+    public DashboardWindow(
+        HudViewModel viewModel,
+        AppSettings settings,
+        ScreenRecorderService recorder,
+        FfmpegInstallerService ffmpegInstaller)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _settings = settings;
         _recorder = recorder;
+        _ffmpegInstaller = ffmpegInstaller;
         DataContext = _viewModel;
 
         InitializeDropdowns();
@@ -48,6 +68,8 @@ public partial class DashboardWindow : Window
     {
         RuleCategoryCombo.ItemsSource = Enum.GetValues<AiSessionCategory>();
         RuleStrategyCombo.ItemsSource = Enum.GetValues<RestoreStrategy>();
+
+        DiscordActionCombo.ItemsSource = DiscordModeOptions;
 
         RecEncoderCombo.ItemsSource = Enum.GetValues<VideoEncoderPreference>();
         RecBackendCombo.ItemsSource = Enum.GetValues<CaptureBackend>();
@@ -79,6 +101,12 @@ public partial class DashboardWindow : Window
             OptGroupTabsCheck.IsChecked = _settings.Optimization.GroupRestoredCliTabs;
             OptServicesBox.Text = string.Join(", ", _settings.Optimization.ServicesToPause);
 
+            // Discord
+            DiscordActionCombo.SelectedItem = DiscordModeOptions.FirstOrDefault(o => o.Mode == _settings.Discord.ActionDuringGameMode)
+                ?? DiscordModeOptions[1];
+            DiscordWebhookCheck.IsChecked = _settings.Discord.AutoShareScreenshotsToWebhook;
+            DiscordWebhookUrlBox.Text = _settings.Discord.ScreenshotWebhookUrl ?? string.Empty;
+
             OptAutoOptimizeCheck.IsChecked = _settings.Optimization.AutoOptimizeOnGameLaunch;
             OptAutoRestoreCheck.IsChecked = _settings.Optimization.AutoRestoreOnGameExit;
             OptWatchedGamesBox.Text = string.Join(Environment.NewLine, _settings.Optimization.WatchedGameProcesses);
@@ -107,6 +135,8 @@ public partial class DashboardWindow : Window
             HudEdgeSnapCheck.IsChecked = _settings.Hud.SnapToScreenEdges;
             HudCompactCheck.IsChecked = _settings.Hud.IsCompactMode;
             HudMetricsCheck.IsChecked = _settings.Hud.ShowSystemMetrics;
+            HudFpsCheck.IsChecked = _settings.Hud.ShowFpsCounter;
+            HudFrameTimeCheck.IsChecked = _settings.Hud.ShowFrameTimeMs;
             HudClickThroughCheck.IsChecked = _settings.Hud.ClickThroughLocked;
             StartupCheck.IsChecked = _settings.StartWithWindows;
             MinimizeToTrayCheck.IsChecked = _settings.MinimizeToTrayOnClose;
@@ -164,6 +194,14 @@ public partial class DashboardWindow : Window
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
 
+        // Discord
+        if (DiscordActionCombo.SelectedItem is DiscordModeOption discordOpt)
+            _settings.Discord.ActionDuringGameMode = discordOpt.Mode;
+        _settings.Discord.AutoShareScreenshotsToWebhook = DiscordWebhookCheck.IsChecked == true;
+        _settings.Discord.ScreenshotWebhookUrl = string.IsNullOrWhiteSpace(DiscordWebhookUrlBox.Text)
+            ? null
+            : DiscordWebhookUrlBox.Text.Trim();
+
         _settings.Optimization.AutoOptimizeOnGameLaunch = OptAutoOptimizeCheck.IsChecked == true;
         _settings.Optimization.AutoRestoreOnGameExit = OptAutoRestoreCheck.IsChecked == true;
         _settings.Optimization.WatchedGameProcesses = OptWatchedGamesBox.Text
@@ -193,6 +231,8 @@ public partial class DashboardWindow : Window
         _settings.Hud.SnapToScreenEdges = HudEdgeSnapCheck.IsChecked == true;
         _settings.Hud.IsCompactMode = HudCompactCheck.IsChecked == true;
         _settings.Hud.ShowSystemMetrics = HudMetricsCheck.IsChecked == true;
+        _settings.Hud.ShowFpsCounter = HudFpsCheck.IsChecked == true;
+        _settings.Hud.ShowFrameTimeMs = HudFrameTimeCheck.IsChecked == true;
         _settings.Hud.ClickThroughLocked = HudClickThroughCheck.IsChecked == true;
         _settings.StartWithWindows = StartupCheck.IsChecked == true;
         _settings.MinimizeToTrayOnClose = MinimizeToTrayCheck.IsChecked == true;
@@ -291,12 +331,44 @@ public partial class DashboardWindow : Window
 
     private async void OnProbeFfmpegClick(object sender, RoutedEventArgs e) => await RefreshFfmpegStatusAsync();
 
-    private void OnInstallFfmpegClick(object sender, RoutedEventArgs e)
+    private async void OnInstallFfmpegClick(object sender, RoutedEventArgs e)
     {
-        if (_recorder.LaunchWingetFfmpegInstall())
-            FooterStatusText.Text = "PowerShell에서 winget FFmpeg 설치를 시작했습니다. 완료 후 '다시 확인'을 눌러주세요.";
-        else
-            WpfMessageBox.Show("PowerShell을 실행할 수 없습니다. 수동으로 winget install Gyan.FFmpeg를 실행해 주세요.", "알림");
+        if (_isInstallingFfmpeg) return;
+        _isInstallingFfmpeg = true;
+        InstallFfmpegBtn.IsEnabled = false;
+        FfmpegInstallProgress.Visibility = Visibility.Visible;
+        FfmpegInstallProgress.Value = 0;
+
+        try
+        {
+            var progress = new Progress<(int Percent, string Status)>(p =>
+            {
+                FfmpegInstallProgress.Value = p.Percent;
+                FfmpegStatusText.Text = p.Status;
+                FooterStatusText.Text = p.Status;
+            });
+
+            var (success, installedPath, message) = await _ffmpegInstaller.DownloadAndInstallAsync(progress);
+            FooterStatusText.Text = message;
+
+            if (success && !string.IsNullOrWhiteSpace(installedPath))
+            {
+                RecFfmpegPathBox.Text = installedPath;
+                _settings.Capture.FfmpegPath = installedPath;
+                SettingsSaved?.Invoke(this, EventArgs.Empty);
+                await RefreshFfmpegStatusAsync();
+            }
+            else
+            {
+                WpfMessageBox.Show(message, "FFmpeg 설치 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        finally
+        {
+            _isInstallingFfmpeg = false;
+            InstallFfmpegBtn.IsEnabled = true;
+            FfmpegInstallProgress.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void OnBrowseFfmpegClick(object sender, RoutedEventArgs e)
@@ -351,4 +423,5 @@ public partial class DashboardWindow : Window
     private void OnToggleHudClick(object sender, RoutedEventArgs e) => ToggleHudRequested?.Invoke(this, EventArgs.Empty);
     private void OnRefreshSessionsClick(object sender, RoutedEventArgs e) => RefreshSessionsRequested?.Invoke(this, EventArgs.Empty);
     private void OnResetHudPositionClick(object sender, RoutedEventArgs e) => ResetHudPositionRequested?.Invoke(this, EventArgs.Empty);
+    private void OnExitAppClick(object sender, RoutedEventArgs e) => ExitRequested?.Invoke(this, EventArgs.Empty);
 }

@@ -15,15 +15,18 @@ public sealed class GameOptimizerService
     private readonly AiSessionController _aiController;
     private readonly PowerPlanManager _powerPlanManager;
     private readonly SnapshotStore _snapshotStore;
+    private readonly DiscordOptimizerService _discordOptimizer;
 
     public GameOptimizerService(
         AiSessionController aiController,
         PowerPlanManager powerPlanManager,
-        SnapshotStore snapshotStore)
+        SnapshotStore snapshotStore,
+        DiscordOptimizerService discordOptimizer)
     {
         _aiController = aiController;
         _powerPlanManager = powerPlanManager;
         _snapshotStore = snapshotStore;
+        _discordOptimizer = discordOptimizer;
     }
 
     public OptimizationSnapshot? CurrentSnapshot => _snapshotStore.Load();
@@ -111,7 +114,14 @@ public sealed class GameOptimizerService
             result.Logs.Add($"백그라운드 프로세스 {result.TrimmedProcessCount}개 메모리 정리 완료");
         }
 
-        // 6. Optionally boost active foreground game priority.
+        // 6. Apply Discord optimization mode (keep / low-priority + RAM trim / close & restore).
+        var discordOptLog = await _discordOptimizer.ApplyGameModeAsync(settings.Discord, snapshot);
+        if (!string.IsNullOrWhiteSpace(discordOptLog))
+        {
+            result.Logs.Add(discordOptLog);
+        }
+
+        // 7. Optionally boost active foreground game priority.
         if (settings.Optimization.BoostForegroundGamePriority)
         {
             if (TryBoostForegroundGame(settings.Optimization.WatchedGameProcesses, out var boostedName))
@@ -159,7 +169,12 @@ public sealed class GameOptimizerService
         result.FailedSessionCount = failed;
         result.Logs.AddRange(aiLogs);
 
-        // 3. Restore previous power plan.
+        // 3. Restore Discord priority or relaunch Discord if it was closed.
+        var discordRestoreLog = _discordOptimizer.Restore(snapshot);
+        if (!string.IsNullOrWhiteSpace(discordRestoreLog))
+            result.Logs.Add(discordRestoreLog);
+
+        // 4. Restore previous power plan.
         if (!string.IsNullOrWhiteSpace(snapshot.PreviousPowerPlanGuid) &&
             Guid.TryParse(snapshot.PreviousPowerPlanGuid, out var prevGuid))
         {

@@ -203,28 +203,13 @@ public sealed partial class ScreenRecorderService : IDisposable
         return (true, path, $"녹화 저장 완료: {Path.GetFileName(path)}");
     }
 
-    public bool LaunchWingetFfmpegInstall()
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = "-NoExit -Command \"winget install -e --id Gyan.FFmpeg\"",
-                UseShellExecute = true
-            });
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
     private static string ResolveFfmpegExecutable(string configured)
     {
         if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
             return configured;
+
+        if (File.Exists(FfmpegInstallerService.ManagedFfmpegPath))
+            return FfmpegInstallerService.ManagedFfmpegPath;
 
         // Also check alongside the application binary (portable bundle scenario)
         var localFfmpeg = Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe");

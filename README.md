@@ -22,21 +22,29 @@
   - 감시 게임 프로세스 우선순위 상승 (`High`)
   - **게임 자동 감지(선택)**: 등록한 게임이 켜지면 자동 최적화, 게임이 꺼지면 AI 세션 자동 복구
 
-### 2. 항상 화면 최상단 플로팅 게이밍 HUD
+### 2. 항상 화면 최상단 플로팅 게이밍 HUD & 실시간 FPS 카운터
 - **안티치트 100% 안전**: DirectX/Vulkan DLL 인젝션을 쓰지 않는 순수 Win32 `WS_EX_TOPMOST | WS_EX_NOACTIVATE` 오버레이 + 주기적 최상단 유지 보정 (게임은 **전체 창 모드 / Borderless Fullscreen** 권장).
+- **실시간 FPS 카운터**: `dwmapi.dll` DWM 컴포지션 타이밍 기반 무권한·안티치트 안전 FPS & 프레임 타임(`ms`) 배지 (확장 HUD & 미니 필 모드 모두 지원).
 - **자유로운 드래그 이동 & 가장자리 자석 스냅**: 어느 모니터/위치로든 드래그 가능하며 좌표 자동 저장.
-- **확장 HUD ↔ 미니 필(Compact) 모드** 원클릭 전환, **투명도(30%~100%) 실시간 조절**, **클릭 투과(Click-Through) 잠금**.
+- **확장 HUD ↔ 미니 필(Compact) 모드** 원클릭 전환, **투명도(30%~100%) 실시간 조절**, **클릭 투과(Click-Through) 잠금**, **앱 완전 종료(`⏻`) 버튼**(트레이/백그라운드 프로세스 포함 즉시 종료).
 - 실시간 **CPU / RAM / NVIDIA GPU 사용률·온도 / 실행 중인 AI 세션 수 및 점유 메모리** 표시.
 
-### 3. 내장 스크린샷 & GPU 가속 영상 녹화
+### 3. Discord 최적화 & Webhook 스크린샷 공유
+- **최적화 시 Discord 처리 모드 선택**:
+  - `유지 (변경 안 함)`
+  - `음성 유지 + 저부하 모드`: 음성 통화는 유지하면서 Discord 프로세스 우선순위를 `BelowNormal`로 낮추고 RAM을 정리
+  - `완전 종료 후 복구 시 자동 재실행`: 게임 중 Discord를 종료하고 복구 시 자동 재실행
+- **Discord Webhook 자동 공유(선택)**: Webhook URL 등록 시 게임 중 촬영한 스크린샷을 지정 Discord 채널로 자동 전송.
+
+### 4. 내장 스크린샷 & GPU 가속 영상 녹화
 - **즉시 스크린샷**: 주 모니터 / 전체 모니터 / 활성 창 캡처, PNG/JPG 저장, **클립보드 자동 복사**, 촬영 순간 HUD 자동 숨김 옵션.
 - **GPU 하드웨어 가속 영상 녹화 (FFmpeg)**:
   - `h264_nvenc` (NVIDIA) → `h264_amf` (AMD) → `h264_qsv` (Intel) → `libx264` (CPU) 자동 최적 인코더 선택
   - `gdigrab` / `ddagrab` 백엔드, 30/60/120 FPS, 화질 프리셋, DirectShow 오디오 녹음 지원
   - HUD에 실시간 `REC` 상태 및 녹화 시간 타이머 표시
-  - FFmpeg 미설치 시 대시보드에서 **원클릭 `winget` 설치** 지원
+  - **내장 FFmpeg 자동 다운로더 (`winget` 불필요)**: `캡처 & 녹화` 탭에서 버튼 한 번으로 `%LocalAppData%\GameModeTool\bin\ffmpeg.exe` 자동 다운로드 및 설정
 
-### 4. 전역 단축키 (게임 화면 안에서도 즉시 작동)
+### 5. 전역 단축키 (게임 화면 안에서도 즉시 작동)
 설정 창에서 원하는 키 조합을 직접 눌러 자유롭게 변경할 수 있습니다.
 
 | 기능 | 기본 단축키 |
@@ -52,10 +60,13 @@
 
 ## 다운로드 및 실행 방법
 
-### 방법 1: GitHub Actions에서 자동 빌드된 `.exe` 다운로드 (권장)
-1. 이 저장소의 **Actions** 탭 → **Build Windows GameMode HUD** 최신 성공 워크플로우 선택
-2. 하단 **Artifacts**에서 `GameModeHUD-win-x64` 다운로드 후 압축 해제
-3. `GameModeHUD.exe` 실행 (`.NET 8` 런타임이 내장된 단일 실행 파일이므로 별도 설치 불필요)
+### 방법 1: GitHub Releases에서 바로 다운로드 (권장)
+1. 이 저장소의 **Releases** 페이지에서 최신 버전(`v1.0.0` 등)의 **`GameModeHUD.exe`**를 다운로드합니다.
+2. 별도 설치나 `.NET` 런타임 설치 없이 바로 실행됩니다.
+3. 처음 실행 시 Windows SmartScreen 경고가 표시되는 경우:
+   - `GameModeHUD.exe` 우클릭 → **속성** → 하단 **차단 해제(Unblock)** 체크 → **확인** 후 실행하거나,
+   - 경고 창에서 **추가 정보** → **실행**을 눌러 주세요.
+   - *(유료 코드 서명 인증서 `.pfx`가 있는 경우 GitHub Secrets `SIGNING_CERT_BASE64`, `SIGNING_CERT_PASSWORD`를 등록하면 자동 Authenticode 서명 빌드가 적용됩니다.)*
 
 ### 방법 2: Windows 로컬에서 직접 빌드
 필요 환경: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
@@ -70,12 +81,6 @@ dotnet publish src/GameModeTool.App/GameModeTool.App.csproj `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
   -o publish/win-x64
 ```
-
-### 영상 녹화용 FFmpeg 설치 (선택)
-```powershell
-winget install -e --id Gyan.FFmpeg
-```
-(앱 내 `설정 > 캡처 & 녹화` 탭에서도 버튼 한 번으로 설치할 수 있습니다.)
 
 ---
 

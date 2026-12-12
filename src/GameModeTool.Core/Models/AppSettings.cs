@@ -1,5 +1,19 @@
 namespace GameModeTool.Core.Models;
 
+public enum DiscordActionMode
+{
+    KeepRunning,
+    LowPriorityAndTrim,
+    CloseAndRestore
+}
+
+public sealed class DiscordSettings
+{
+    public DiscordActionMode ActionDuringGameMode { get; set; } = DiscordActionMode.LowPriorityAndTrim;
+    public bool AutoShareScreenshotsToWebhook { get; set; } = false;
+    public string? ScreenshotWebhookUrl { get; set; }
+}
+
 public sealed class HudSettings
 {
     public double Left { get; set; } = 32;
@@ -11,6 +25,8 @@ public sealed class HudSettings
     public bool SnapToScreenEdges { get; set; } = true;
     public bool ClickThroughLocked { get; set; } = false;
     public bool ShowSystemMetrics { get; set; } = true;
+    public bool ShowFpsCounter { get; set; } = true;
+    public bool ShowFrameTimeMs { get; set; } = true;
     public bool VisibleOnStartup { get; set; } = true;
 }
 
@@ -48,11 +64,12 @@ public sealed class OptimizationSettings
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 2;
     public bool StartWithWindows { get; set; } = false;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public HudSettings Hud { get; set; } = new();
     public OptimizationSettings Optimization { get; set; } = new();
+    public DiscordSettings Discord { get; set; } = new();
     public RecordingOptions Capture { get; set; } = new();
     public List<HotkeyBinding> Hotkeys { get; set; } = new();
     public List<AiSessionRule> AiRules { get; set; } = new();

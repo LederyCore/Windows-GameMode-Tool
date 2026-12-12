@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:GameModeTool.App.Views"
         Title="Windows GameMode HUD — 제어 센터"
+        Icon="pack://application:,,,/Assets/app.ico"
         Width="1040"
-        Height="720"
+        Height="740"
         MinWidth="880"
         MinHeight="620"
         WindowStartupLocation="CenterScreen"
@@ -27,9 +28,14 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="11" Height="11" Fill="{Binding StatusAccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Image Source="pack://application:,,,/Assets/app.png" Width="30" Height="30" Margin="0,0,10,0" />
                     <StackPanel>
-                        <TextBlock Text="WINDOWS GAMEMODE HUD" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="9" Height="9" Fill="{Binding StatusAccentBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock Text="WINDOWS GAMEMODE HUD" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding FpsDisplayText}" FontSize="12" FontFamily="Consolas" FontWeight="Bold"
+                                       Foreground="{Binding FpsAccentBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
                         <TextBlock Text="{Binding MetricsSummary}" FontSize="12" FontFamily="Consolas" Foreground="{StaticResource TextSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>
@@ -39,7 +45,8 @@
                     <Button Content="{Binding RestoreButtonLabel}" Click="OnRestoreClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" />
                     <Button Content="📷 스샷" Click="OnScreenshotClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" />
                     <Button Content="{Binding RecordButtonLabel}" Click="OnRecordClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" />
-                    <Button Content="HUD 표시/숨기기" Click="OnToggleHudClick" Style="{StaticResource SecondaryButtonStyle}" />
+                    <Button Content="HUD 토글" Click="OnToggleHudClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" />
+                    <Button Content="⏻ 완전 종료" Click="OnExitAppClick" Style="{StaticResource DangerButtonStyle}" ToolTip="백그라운드/트레이 포함 앱 완전 종료" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -264,7 +271,13 @@
                                 <CheckBox x:Name="OptGroupTabsCheck" Content="여러 CLI 세션(Claude/Gemini/Codex)을 하나의 창 멀티 탭으로 열기" Margin="0,0,0,14" />
 
                                 <TextBlock Text="일시 중지할 Windows 서비스 (쉼표 구분, 관리자 권한 필요 시 자동 적용)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4" />
-                                <TextBox x:Name="OptServicesBox" />
+                                <TextBox x:Name="OptServicesBox" Margin="0,0,0,14" />
+
+                                <TextBlock Text="Discord 연동 및 게임 최적화" FontSize="14" FontWeight="Bold" Foreground="#818CF8" Margin="0,4,0,10" />
+                                <TextBlock Text="최적화 시 Discord 처리 방식" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4" />
+                                <ComboBox x:Name="DiscordActionCombo" Margin="0,0,0,10" />
+                                <CheckBox x:Name="DiscordWebhookCheck" Content="스크린샷 촬영 시 아래 Discord Webhook 채널로 자동 전송" Margin="0,0,0,6" />
+                                <TextBox x:Name="DiscordWebhookUrlBox" ToolTip="https://discord.com/api/webhooks/..." />
                             </StackPanel>
                         </Border>
 
@@ -277,7 +290,7 @@
                                 <TextBlock Text="감시할 게임 프로세스 목록 (줄바꿈 구분, .exe 제외)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4" />
                                 <TextBox x:Name="OptWatchedGamesBox"
                                          AcceptsReturn="True"
-                                         Height="240"
+                                         Height="280"
                                          VerticalScrollBarVisibility="Auto"
                                          FontFamily="Consolas" />
                             </StackPanel>
@@ -307,11 +320,16 @@
                                             <TextBlock x:Name="FfmpegStatusText" Text="FFmpeg 상태: 확인 중..." FontWeight="SemiBold" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center" />
                                             <Button DockPanel.Dock="Right" Content="다시 확인" Click="OnProbeFfmpegClick" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" HorizontalAlignment="Right" />
                                         </DockPanel>
-                                        <Button Content="winget으로 FFmpeg 자동 설치" Click="OnInstallFfmpegClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                            <Button x:Name="InstallFfmpegBtn" Content="⬇ FFmpeg 자동 다운로드 &amp; 설치 (winget 불필요)"
+                                                    Click="OnInstallFfmpegClick" Style="{StaticResource PrimaryButtonStyle}" Padding="10,6" />
+                                        </StackPanel>
+                                        <ProgressBar x:Name="FfmpegInstallProgress" Height="6" Minimum="0" Maximum="100" Value="0"
+                                                     Visibility="Collapsed" Margin="0,8,0,0" Foreground="{StaticResource AccentCyanBrush}" Background="#1F2937" />
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="FFmpeg 실행 파일 경로 (기본값: ffmpeg)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4" />
+                                <TextBlock Text="FFmpeg 실행 파일 경로 (자동 설치 시 자동 지정)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4" />
                                 <DockPanel Margin="0,0,0,10">
                                     <Button DockPanel.Dock="Right" Content="찾기" Click="OnBrowseFfmpegClick" Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0" Padding="10,4" />
                                     <TextBox x:Name="RecFfmpegPathBox" />
@@ -387,7 +405,7 @@
 
                                 <Border Background="#111C2A" BorderBrush="#1E3A5F" BorderThickness="1" CornerRadius="8" Padding="10">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#93C5FD">
-                                        💡 게임 오버레이 팁: 안티치트 충돌을 방지하기 위해 DirectX 인젝션 대신 순수 Win32 최상단 오버레이를 사용합니다. 게임을 '전체 창 모드(Borderless Fullscreen)'로 설정하면 어떤 게임 위에서도 HUD가 항상 최상단에 유지됩니다.
+                                        💡 게임 오버레이 팁: 안티치트 충돌을 방지하기 위해 DirectX 인젝션 대신 순수 Win32 최상단 오버레이를 사용합니다. 게임을 '전체 창 모드(Borderless Fullscreen)'로 설정하면 어떤 게임 위에서도 HUD와 FPS 카운터가 항상 최상단에 유지됩니다.
                                     </TextBlock>
                                 </Border>
                             </StackPanel>
@@ -422,6 +440,8 @@
                                 <CheckBox x:Name="HudEdgeSnapCheck" Content="드래그 시 화면 가장자리 자석 스냅" Margin="0,0,0,10" />
                                 <CheckBox x:Name="HudCompactCheck" Content="미니 필(Compact) HUD 모드로 표시" Margin="0,0,0,10" />
                                 <CheckBox x:Name="HudMetricsCheck" Content="HUD에 실시간 CPU / RAM / GPU / AI 수 표시" Margin="0,0,0,10" />
+                                <CheckBox x:Name="HudFpsCheck" Content="HUD에 실시간 FPS 카운터 표시" Margin="0,0,0,10" />
+                                <CheckBox x:Name="HudFrameTimeCheck" Content="FPS 옆에 프레임 타임(ms) 함께 표시" Margin="0,0,0,10" />
                                 <CheckBox x:Name="HudClickThroughCheck" Content="클릭 투과(Click-Through) 잠금 활성화" Margin="0,0,0,14" />
 
                                 <CheckBox x:Name="StartupCheck" Content="Windows 시작 시 자동 실행 (트레이 최소화)" Margin="0,0,0,10" />

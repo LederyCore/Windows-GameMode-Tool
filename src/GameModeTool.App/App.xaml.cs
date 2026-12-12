@@ -26,11 +26,14 @@ public partial class App : WpfApp
     private ProcessInspector _processInspector = null!;
     private PowerPlanManager _powerPlanManager = null!;
     private AiSessionController _aiController = null!;
+    private DiscordOptimizerService _discordOptimizer = null!;
     private GameOptimizerService _optimizer = null!;
     private ScreenshotService _screenshotService = null!;
     private ScreenRecorderService _recorderService = null!;
+    private FfmpegInstallerService _ffmpegInstaller = null!;
     private GlobalHotkeyService _hotkeyService = null!;
     private SystemMonitorService _monitorService = null!;
+    private FpsMonitorService _fpsMonitorService = null!;
     private GameAutoDetectorService _gameAutoDetector = null!;
 
     private HudViewModel _hudViewModel = null!;
@@ -38,6 +41,7 @@ public partial class App : WpfApp
     private DashboardWindow? _dashboardWindow;
 
     private DispatcherTimer _monitorTimer = null!;
+    private DispatcherTimer _fpsTimer = null!;
     private DispatcherTimer _recordingTickTimer = null!;
     private bool _isMonitorPolling;
     private bool _isShuttingDown;
@@ -67,11 +71,14 @@ public partial class App : WpfApp
         _processInspector = new ProcessInspector();
         _powerPlanManager = new PowerPlanManager();
         _aiController = new AiSessionController(_processInspector);
-        _optimizer = new GameOptimizerService(_aiController, _powerPlanManager, _snapshotStore);
+        _discordOptimizer = new DiscordOptimizerService();
+        _optimizer = new GameOptimizerService(_aiController, _powerPlanManager, _snapshotStore, _discordOptimizer);
         _screenshotService = new ScreenshotService();
         _recorderService = new ScreenRecorderService();
+        _ffmpegInstaller = new FfmpegInstallerService();
         _hotkeyService = new GlobalHotkeyService();
         _monitorService = new SystemMonitorService();
+        _fpsMonitorService = new FpsMonitorService();
         _gameAutoDetector = new GameAutoDetectorService();
 
         // ViewModel & initial snapshot state
@@ -136,6 +143,16 @@ public partial class App : WpfApp
         _monitorTimer.Tick += async (_, _) => await PollSystemAndSessionsAsync();
         _monitorTimer.Start();
 
+        _fpsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
+        _fpsTimer.Tick += (_, _) =>
+        {
+            if (_isShuttingDown || !_settings.Hud.ShowFpsCounter) return;
+            var (fps, frameTimeMs, _) = _fpsMonitorService.Sample();
+            _hudViewModel.CurrentFps = fps;
+            _hudViewModel.FrameTimeMs = frameTimeMs;
+        };
+        _fpsTimer.Start();
+
         _recordingTickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _recordingTickTimer.Tick += (_, _) =>
         {
@@ -169,6 +186,7 @@ public partial class App : WpfApp
         _hudWindow.RecordToggleRequested += async (_, _) => await ToggleRecordingAsync();
         _hudWindow.OpenDashboardRequested += (_, _) => ShowDashboardWindow();
         _hudWindow.ClickThroughToggleRequested += (_, _) => ToggleClickThroughLock();
+        _hudWindow.ExitRequested += (_, _) => ExitApplication();
 
         _hudWindow.PositionChanged += (_, pos) =>
         {
@@ -195,12 +213,12 @@ public partial class App : WpfApp
         menu.Items.Add("📷 즉시 스크린샷", null, (_, _) => Dispatcher.Invoke(async () => await RunScreenshotAsync()));
         menu.Items.Add("⏺ 영상 녹화 시작 / 중지", null, (_, _) => Dispatcher.Invoke(async () => await ToggleRecordingAsync()));
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("종료", null, (_, _) => Dispatcher.Invoke(ExitApplication));
+        menu.Items.Add("⏻ 완전 종료", null, (_, _) => Dispatcher.Invoke(ExitApplication));
 
         _trayIcon = new WinForms.NotifyIcon
         {
             Text = "Windows GameMode HUD",
-            Icon = CreateAppIcon(),
+            Icon = LoadAppIcon(),
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -208,8 +226,22 @@ public partial class App : WpfApp
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowDashboardWindow);
     }
 
-    private static Icon CreateAppIcon()
+    private static Icon LoadAppIcon()
     {
+        try
+        {
+            var streamInfo = GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+            if (streamInfo is not null)
+            {
+                using var stream = streamInfo.Stream;
+                return new Icon(stream);
+            }
+        }
+        catch
+        {
+            // Fall through to programmatic fallback
+        }
+
         using var bmp = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bmp))
         {
@@ -217,28 +249,16 @@ public partial class App : WpfApp
             g.Clear(Color.FromArgb(13, 17, 23));
             using var pen = new Pen(Color.FromArgb(56, 189, 248), 2.5f);
             g.DrawEllipse(pen, 3, 3, 25, 25);
-            using var brush = new SolidBrush(Color.FromArgb(16, 185, 129));
-            var bolt = new[]
-            {
-                new System.Drawing.Point(18, 6),
-                new System.Drawing.Point(10, 17),
-                new System.Drawing.Point(16, 17),
-                new System.Drawing.Point(13, 26),
-                new System.Drawing.Point(22, 14),
-                new System.Drawing.Point(16, 14)
-            };
-            g.FillPolygon(brush, bolt);
         }
 
-        IntPtr hIcon = bmp.GetHicon();
-        return Icon.FromHandle(hIcon);
+        return Icon.FromHandle(bmp.GetHicon());
     }
 
     private void ShowDashboardWindow()
     {
         if (_dashboardWindow is null)
         {
-            _dashboardWindow = new DashboardWindow(_hudViewModel, _settings, _recorderService);
+            _dashboardWindow = new DashboardWindow(_hudViewModel, _settings, _recorderService, _ffmpegInstaller);
             _dashboardWindow.OptimizeRequested += async (_, _) => await RunOptimizeAsync();
             _dashboardWindow.RestoreRequested += async (_, _) => await RunRestoreAsync();
             _dashboardWindow.ScreenshotRequested += async (_, _) => await RunScreenshotAsync();
@@ -248,6 +268,7 @@ public partial class App : WpfApp
             _dashboardWindow.ResetHudPositionRequested += (_, _) => _hudWindow.ResetPosition();
             _dashboardWindow.HudOpacityLiveChanged += (_, val) => _hudViewModel.HudOpacity = val;
             _dashboardWindow.SettingsSaved += (_, _) => ApplyAndPersistSettings();
+            _dashboardWindow.ExitRequested += (_, _) => ExitApplication();
 
             _dashboardWindow.Closing += (_, args) =>
             {
@@ -406,6 +427,21 @@ public partial class App : WpfApp
 
             _hudViewModel.AddLog(msg);
             _hudWindow.ShowToast(msg);
+
+            if (_settings.Discord.AutoShareScreenshotsToWebhook &&
+                !string.IsNullOrWhiteSpace(_settings.Discord.ScreenshotWebhookUrl))
+            {
+                _ = Task.Run(async () =>
+                {
+                    var (_, hookMsg) = await _discordOptimizer.SendScreenshotToWebhookAsync(
+                        _settings.Discord.ScreenshotWebhookUrl!, savedPath);
+                    Dispatcher.Invoke(() =>
+                    {
+                        _hudViewModel.AddLog(hookMsg);
+                        _hudWindow.ShowToast(hookMsg);
+                    });
+                });
+            }
         }
         catch (Exception ex)
         {
@@ -524,8 +560,11 @@ public partial class App : WpfApp
 
     private async void ExitApplication()
     {
+        if (_isShuttingDown) return;
         _isShuttingDown = true;
+
         _monitorTimer.Stop();
+        _fpsTimer.Stop();
         _recordingTickTimer.Stop();
 
         if (_recorderService.IsRecording)
@@ -534,12 +573,21 @@ public partial class App : WpfApp
         }
 
         _hotkeyService.Dispose();
+
         if (_trayIcon is not null)
         {
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
+            _trayIcon = null;
         }
+
+        _dashboardWindow?.Close();
+        _hudWindow.Close();
+
+        try { _singleInstanceMutex?.ReleaseMutex(); } catch { /* ignore */ }
         _singleInstanceMutex?.Dispose();
-        Shutdown();
+        _singleInstanceMutex = null;
+
+        Shutdown(0);
     }
 }

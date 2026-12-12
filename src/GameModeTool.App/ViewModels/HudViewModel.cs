@@ -14,9 +14,13 @@ public sealed class HudViewModel : ObservableObject
     private bool _isCompactMode;
     private bool _isClickThroughLocked;
     private bool _showMetrics = true;
+    private bool _showFpsCounter = true;
+    private bool _showFrameTimeMs = true;
     private double _hudOpacity = 0.90;
     private string _recordingTimeText = "00:00";
     private string _metricsSummary = "CPU 0%  ·  RAM 0%";
+    private double _currentFps;
+    private double _frameTimeMs;
     private int _detectedAiCount;
     private double _detectedAiMemoryMb;
     private int _savedSessionCount;
@@ -81,6 +85,60 @@ public sealed class HudViewModel : ObservableObject
         get => _showMetrics;
         set => SetProperty(ref _showMetrics, value);
     }
+
+    public bool ShowFpsCounter
+    {
+        get => _showFpsCounter;
+        set => SetProperty(ref _showFpsCounter, value);
+    }
+
+    public bool ShowFrameTimeMs
+    {
+        get => _showFrameTimeMs;
+        set
+        {
+            if (SetProperty(ref _showFrameTimeMs, value))
+                OnPropertyChanged(nameof(FpsDisplayText));
+        }
+    }
+
+    public double CurrentFps
+    {
+        get => _currentFps;
+        set
+        {
+            if (SetProperty(ref _currentFps, value))
+            {
+                OnPropertyChanged(nameof(FpsDisplayText));
+                OnPropertyChanged(nameof(FpsCompactText));
+                OnPropertyChanged(nameof(FpsAccentBrush));
+            }
+        }
+    }
+
+    public double FrameTimeMs
+    {
+        get => _frameTimeMs;
+        set
+        {
+            if (SetProperty(ref _frameTimeMs, value))
+                OnPropertyChanged(nameof(FpsDisplayText));
+        }
+    }
+
+    public string FpsDisplayText => CurrentFps >= 1
+        ? (ShowFrameTimeMs && FrameTimeMs > 0 ? $"{CurrentFps:F0} FPS · {FrameTimeMs:F1}ms" : $"{CurrentFps:F0} FPS")
+        : "-- FPS";
+
+    public string FpsCompactText => CurrentFps >= 1 ? $"{CurrentFps:F0}" : "--";
+
+    public WpfBrush FpsAccentBrush => CurrentFps switch
+    {
+        >= 60 => new SolidColorBrush(WpfColor.FromRgb(16, 185, 129)),
+        >= 30 => new SolidColorBrush(WpfColor.FromRgb(245, 158, 11)),
+        >= 1 => new SolidColorBrush(WpfColor.FromRgb(239, 68, 68)),
+        _ => new SolidColorBrush(WpfColor.FromRgb(148, 163, 184))
+    };
 
     public double HudOpacity
     {

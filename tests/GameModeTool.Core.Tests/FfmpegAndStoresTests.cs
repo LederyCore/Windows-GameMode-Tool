@@ -53,11 +53,21 @@ public class FfmpegAndStoresTests
             Assert.Equal(6, settings.Hotkeys.Count);
 
             settings.Hud.Opacity = 0.75;
+            settings.Hud.ShowFpsCounter = true;
+            settings.Hud.ShowFrameTimeMs = false;
+            settings.Discord.ActionDuringGameMode = DiscordActionMode.CloseAndRestore;
+            settings.Discord.AutoShareScreenshotsToWebhook = true;
+            settings.Discord.ScreenshotWebhookUrl = "https://discord.com/api/webhooks/123/abc";
             settings.Optimization.AutoOptimizeOnGameLaunch = true;
             settingsStore.Save(settings);
 
             var reloaded = settingsStore.Load();
             Assert.Equal(0.75, reloaded.Hud.Opacity);
+            Assert.True(reloaded.Hud.ShowFpsCounter);
+            Assert.False(reloaded.Hud.ShowFrameTimeMs);
+            Assert.Equal(DiscordActionMode.CloseAndRestore, reloaded.Discord.ActionDuringGameMode);
+            Assert.True(reloaded.Discord.AutoShareScreenshotsToWebhook);
+            Assert.Equal("https://discord.com/api/webhooks/123/abc", reloaded.Discord.ScreenshotWebhookUrl);
             Assert.True(reloaded.Optimization.AutoOptimizeOnGameLaunch);
 
             var snapshotStore = new SnapshotStore(tempDir);

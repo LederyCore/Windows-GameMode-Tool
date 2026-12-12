@@ -69,6 +69,8 @@ public sealed class OptimizationSnapshot
     public bool? PreviousAutoGameModeEnabled { get; set; }
     public List<string> StoppedServices { get; set; } = new();
     public List<SavedAiSessionEntry> StoppedSessions { get; set; } = new();
+    public bool DiscordPriorityLowered { get; set; }
+    public string? StoppedDiscordExecutablePath { get; set; }
 
     public double TotalFreedMemoryMb =>
         Math.Round(StoppedSessions.Sum(s => s.FreedMemoryBytes) / (1024.0 * 1024.0), 1);

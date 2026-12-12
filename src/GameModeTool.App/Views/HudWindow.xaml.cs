@@ -25,6 +25,7 @@ public partial class HudWindow : Window
     public event EventHandler? RecordToggleRequested;
     public event EventHandler? OpenDashboardRequested;
     public event EventHandler? ClickThroughToggleRequested;
+    public event EventHandler? ExitRequested;
     public event EventHandler<(double Left, double Top)>? PositionChanged;
     public event EventHandler<bool>? CompactModeChanged;
 
@@ -41,6 +42,8 @@ public partial class HudWindow : Window
         _viewModel.HudOpacity = hudSettings.Opacity;
         _viewModel.IsClickThroughLocked = hudSettings.ClickThroughLocked;
         _viewModel.ShowMetrics = hudSettings.ShowSystemMetrics;
+        _viewModel.ShowFpsCounter = hudSettings.ShowFpsCounter;
+        _viewModel.ShowFrameTimeMs = hudSettings.ShowFrameTimeMs;
 
         _topMostTimer = new DispatcherTimer
         {
@@ -84,6 +87,8 @@ public partial class HudWindow : Window
         _viewModel.IsCompactMode = settings.IsCompactMode;
         _viewModel.IsClickThroughLocked = settings.ClickThroughLocked;
         _viewModel.ShowMetrics = settings.ShowSystemMetrics;
+        _viewModel.ShowFpsCounter = settings.ShowFpsCounter;
+        _viewModel.ShowFrameTimeMs = settings.ShowFrameTimeMs;
 
         Topmost = settings.AlwaysOnTop;
         _topMostTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings.TopMostEnforceIntervalMs, 500, 10000));
@@ -190,6 +195,7 @@ public partial class HudWindow : Window
     private void OnRecordClick(object sender, RoutedEventArgs e) => RecordToggleRequested?.Invoke(this, EventArgs.Empty);
     private void OnOpenDashboardClick(object sender, RoutedEventArgs e) => OpenDashboardRequested?.Invoke(this, EventArgs.Empty);
     private void OnToggleClickThroughClick(object sender, RoutedEventArgs e) => ClickThroughToggleRequested?.Invoke(this, EventArgs.Empty);
+    private void OnExitAppClick(object sender, RoutedEventArgs e) => ExitRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnToggleCompactClick(object sender, RoutedEventArgs e)
     {

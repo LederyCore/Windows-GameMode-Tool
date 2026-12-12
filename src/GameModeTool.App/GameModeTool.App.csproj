@@ -10,14 +10,24 @@
     <LangVersion>latest</LangVersion>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>GameModeHUD</AssemblyName>
     <RootNamespace>GameModeTool.App</RootNamespace>
     <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
     <Authors>LederyCore</Authors>
+    <Company>LederyCore</Company>
     <Product>Windows GameMode HUD</Product>
-    <Description>Floating Windows GameMode HUD with AI session manager, one-click optimization, screenshot, and GPU-accelerated video recording.</Description>
+    <Copyright>Copyright (c) 2026 LederyCore</Copyright>
+    <Description>Floating Windows GameMode HUD with AI session manager, Discord optimizer, live FPS counter, screenshot, and GPU-accelerated video recording.</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\GameModeTool.Core\GameModeTool.Core.csproj" />

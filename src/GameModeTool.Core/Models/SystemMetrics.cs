@@ -10,6 +10,9 @@ public sealed class SystemMetrics
     public double? GpuTempCelsius { get; set; }
     public double? GpuVramUsedGb { get; set; }
     public double? GpuVramTotalGb { get; set; }
+    public double? CurrentFps { get; set; }
+    public double? FrameTimeMs { get; set; }
+    public double? MonitorRefreshHz { get; set; }
     public int DetectedAiCount { get; set; }
     public double DetectedAiMemoryMb { get; set; }
     public string? ActiveGameName { get; set; }
