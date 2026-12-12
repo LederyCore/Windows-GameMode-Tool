@@ -28,17 +28,19 @@ public static class FfmpegCommandBuilder
     public static string BuildRecordingArguments(
         RecordingOptions options,
         string outputFilePath,
-        string selectedEncoder)
+        string selectedEncoder,
+        MonitorCaptureRegion? monitorRegion = null)
     {
         var fps = Math.Clamp(options.FrameRate, 15, 120);
         var args = new List<string> { "-y", "-hide_banner", "-loglevel", "warning" };
 
         if (options.CaptureBackend == CaptureBackend.DdaGrab)
         {
+            int outputIdx = monitorRegion is not null && monitorRegion.Index >= 0 ? monitorRegion.Index : 0;
             args.AddRange(new[]
             {
                 "-f", "lavfi",
-                "-i", $"ddagrab=framerate={fps}:draw_mouse={(options.DrawMouseCursor ? 1 : 0)},hwdownload,format=bgra"
+                "-i", $"ddagrab=output_idx={outputIdx}:framerate={fps}:draw_mouse={(options.DrawMouseCursor ? 1 : 0)},hwdownload,format=bgra"
             });
         }
         else
@@ -47,9 +49,25 @@ public static class FfmpegCommandBuilder
             {
                 "-f", "gdigrab",
                 "-framerate", fps.ToString(),
-                "-draw_mouse", options.DrawMouseCursor ? "1" : "0",
-                "-i", "desktop"
+                "-draw_mouse", options.DrawMouseCursor ? "1" : "0"
             });
+
+            if (monitorRegion is not null && monitorRegion.Width > 0 && monitorRegion.Height > 0)
+            {
+                int evenWidth = monitorRegion.Width & ~1;
+                int evenHeight = monitorRegion.Height & ~1;
+                if (evenWidth > 0 && evenHeight > 0)
+                {
+                    args.AddRange(new[]
+                    {
+                        "-offset_x", monitorRegion.X.ToString(),
+                        "-offset_y", monitorRegion.Y.ToString(),
+                        "-video_size", $"{evenWidth}x{evenHeight}"
+                    });
+                }
+            }
+
+            args.AddRange(new[] { "-i", "desktop" });
         }
 
         if (options.CaptureSystemAudio && !string.IsNullOrWhiteSpace(options.AudioDeviceName))

@@ -71,6 +71,8 @@ public partial class DashboardWindow : Window
 
         DiscordActionCombo.ItemsSource = DiscordModeOptions;
 
+        RefreshMonitorsDropdown();
+
         RecEncoderCombo.ItemsSource = Enum.GetValues<VideoEncoderPreference>();
         RecBackendCombo.ItemsSource = Enum.GetValues<CaptureBackend>();
         RecQualityCombo.ItemsSource = Enum.GetValues<VideoQualityPreset>();
@@ -78,6 +80,15 @@ public partial class DashboardWindow : Window
 
         ShotModeCombo.ItemsSource = Enum.GetValues<ScreenshotCaptureMode>();
         ShotFormatCombo.ItemsSource = new[] { "png", "jpg" };
+    }
+
+    private void RefreshMonitorsDropdown()
+    {
+        var monitors = ScreenRecorderService.ListAvailableMonitors();
+        RecMonitorCombo.ItemsSource = monitors;
+        RecMonitorCombo.SelectedItem = monitors.FirstOrDefault(m => m.Index == _settings.Capture.MonitorIndex)
+            ?? monitors.FirstOrDefault(m => m.IsPrimary)
+            ?? monitors.FirstOrDefault();
     }
 
     public void LoadSettingsIntoUi()
@@ -113,6 +124,7 @@ public partial class DashboardWindow : Window
 
             // Capture & Recording
             RecFfmpegPathBox.Text = _settings.Capture.FfmpegPath;
+            RefreshMonitorsDropdown();
             RecEncoderCombo.SelectedItem = _settings.Capture.EncoderPreference;
             RecBackendCombo.SelectedItem = _settings.Capture.CaptureBackend;
             RecFpsCombo.SelectedItem = _settings.Capture.FrameRate;
@@ -210,6 +222,7 @@ public partial class DashboardWindow : Window
 
         // Capture & Recording
         _settings.Capture.FfmpegPath = string.IsNullOrWhiteSpace(RecFfmpegPathBox.Text) ? "ffmpeg" : RecFfmpegPathBox.Text.Trim();
+        if (RecMonitorCombo.SelectedItem is MonitorOption monOpt) _settings.Capture.MonitorIndex = monOpt.Index;
         if (RecEncoderCombo.SelectedItem is VideoEncoderPreference enc) _settings.Capture.EncoderPreference = enc;
         if (RecBackendCombo.SelectedItem is CaptureBackend backend) _settings.Capture.CaptureBackend = backend;
         if (RecFpsCombo.SelectedItem is int fps) _settings.Capture.FrameRate = fps;
@@ -382,6 +395,12 @@ public partial class DashboardWindow : Window
         {
             RecFfmpegPathBox.Text = dialog.FileName;
         }
+    }
+
+    private void OnRefreshMonitorsClick(object sender, RoutedEventArgs e)
+    {
+        RefreshMonitorsDropdown();
+        FooterStatusText.Text = $"연결된 모니터 목록을 갱신했습니다 ({RecMonitorCombo.Items.Count}개 항목).";
     }
 
     private async void OnScanAudioClick(object sender, RoutedEventArgs e)

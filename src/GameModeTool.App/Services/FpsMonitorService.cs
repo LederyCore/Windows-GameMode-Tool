@@ -89,7 +89,14 @@ public sealed class FpsMonitorService
                 _monitorHz = Math.Round((double)info.rateRefresh.uiNumerator / info.rateRefresh.uiDenominator, 0);
             }
 
-            ulong currentFrames = info.cFramesDisplayed > 0 ? info.cFramesDisplayed : info.cFramesComplete;
+            // On Windows 11, cFramesDisplayed can remain 0 when hwnd is IntPtr.Zero;
+            // cFrame / cRefresh are reliably populated by DWM for desktop & borderless games.
+            ulong currentFrames =
+                info.cFrame > 0 ? info.cFrame :
+                info.cFramesComplete > 0 ? info.cFramesComplete :
+                info.cFramesDisplayed > 0 ? info.cFramesDisplayed :
+                info.cRefresh;
+
             long now = Stopwatch.GetTimestamp();
 
             if (!_hasBaseline)
@@ -97,7 +104,7 @@ public sealed class FpsMonitorService
                 _lastFrames = currentFrames;
                 _lastTimestamp = now;
                 _hasBaseline = true;
-                return (0, 0, _monitorHz);
+                return (_monitorHz > 0 ? _monitorHz : 0, _monitorHz > 0 ? Math.Round(1000.0 / _monitorHz, 1) : 0, _monitorHz);
             }
 
             double elapsedSec = (double)(now - _lastTimestamp) / Stopwatch.Frequency;
@@ -112,8 +119,15 @@ public sealed class FpsMonitorService
             _lastTimestamp = now;
 
             double rawFps = deltaFrames / elapsedSec;
-            if (_monitorHz > 0)
+            if (rawFps < 1 && info.cRefresh > 0 && _monitorHz > 0)
+            {
+                // Desktop completely static with zero redraws; keep display readable instead of "--"
+                rawFps = 0;
+            }
+            else if (_monitorHz > 0)
+            {
                 rawFps = Math.Min(rawFps, _monitorHz + 2);
+            }
 
             _smoothedFps = _smoothedFps <= 0.1
                 ? rawFps

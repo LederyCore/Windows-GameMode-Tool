@@ -335,6 +335,12 @@
                                     <TextBox x:Name="RecFfmpegPathBox" />
                                 </DockPanel>
 
+                                <TextBlock Text="녹화 대상 모니터" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4" />
+                                <DockPanel Margin="0,0,0,10">
+                                    <Button DockPanel.Dock="Right" Content="스캔" Click="OnRefreshMonitorsClick" Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0" Padding="10,4" />
+                                    <ComboBox x:Name="RecMonitorCombo" />
+                                </DockPanel>
+
                                 <Grid Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />

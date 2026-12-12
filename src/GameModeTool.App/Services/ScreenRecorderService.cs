@@ -3,8 +3,14 @@ using System.IO;
 using System.Text.RegularExpressions;
 using GameModeTool.Core.Models;
 using GameModeTool.Core.Services;
+using WinForms = System.Windows.Forms;
 
 namespace GameModeTool.App.Services;
+
+public sealed record MonitorOption(int Index, string DisplayName, int X, int Y, int Width, int Height, bool IsPrimary)
+{
+    public override string ToString() => DisplayName;
+}
 
 public sealed partial class ScreenRecorderService : IDisposable
 {
@@ -23,6 +29,47 @@ public sealed partial class ScreenRecorderService : IDisposable
     public string CachedEncoderSummary => _cachedEncoderSummary;
 
     public event EventHandler<bool>? RecordingStateChanged;
+
+    public static List<MonitorOption> ListAvailableMonitors()
+    {
+        var list = new List<MonitorOption>();
+        var screens = WinForms.Screen.AllScreens;
+        for (int i = 0; i < screens.Length; i++)
+        {
+            var s = screens[i];
+            var b = s.Bounds;
+            var primaryTag = s.Primary ? " [주 모니터]" : string.Empty;
+            var label = $"모니터 {i + 1}{primaryTag} — {b.Width}×{b.Height}";
+            list.Add(new MonitorOption(i, label, b.X, b.Y, b.Width, b.Height, s.Primary));
+        }
+
+        if (screens.Length > 1)
+        {
+            var vs = WinForms.SystemInformation.VirtualScreen;
+            list.Add(new MonitorOption(-1, $"전체 모니터 통합 — {vs.Width}×{vs.Height}", vs.X, vs.Y, vs.Width, vs.Height, false));
+        }
+
+        if (list.Count == 0)
+        {
+            list.Add(new MonitorOption(0, "기본 모니터", 0, 0, 1920, 1080, true));
+        }
+
+        return list;
+    }
+
+    private static MonitorCaptureRegion? ResolveMonitorRegion(int monitorIndex)
+    {
+        if (monitorIndex < 0)
+            return null; // Full virtual desktop
+
+        var screens = WinForms.Screen.AllScreens;
+        if (screens.Length == 0)
+            return null;
+
+        int safeIndex = monitorIndex < screens.Length ? monitorIndex : 0;
+        var b = screens[safeIndex].Bounds;
+        return new MonitorCaptureRegion(safeIndex, b.X, b.Y, b.Width, b.Height);
+    }
 
     public async Task<(bool Available, string Summary, HashSet<string> Encoders)> ProbeFfmpegAsync(string ffmpegPath)
     {
@@ -103,7 +150,8 @@ public sealed partial class ScreenRecorderService : IDisposable
             options.EncoderPreference, _cachedEncoders ?? new HashSet<string>());
         LastSelectedEncoder = encoder;
 
-        var arguments = FfmpegCommandBuilder.BuildRecordingArguments(options, outputPath, encoder);
+        var monitorRegion = ResolveMonitorRegion(options.MonitorIndex);
+        var arguments = FfmpegCommandBuilder.BuildRecordingArguments(options, outputPath, encoder, monitorRegion);
 
         try
         {

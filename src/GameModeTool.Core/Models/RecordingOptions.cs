@@ -29,6 +29,8 @@ public enum VideoQualityPreset
     High
 }
 
+public sealed record MonitorCaptureRegion(int Index, int X, int Y, int Width, int Height);
+
 public sealed class RecordingOptions
 {
     public string FfmpegPath { get; set; } = "ffmpeg";
@@ -39,6 +41,8 @@ public sealed class RecordingOptions
     public bool HideHudDuringScreenshot { get; set; } = true;
     public string ScreenshotFormat { get; set; } = "png";
 
+    /// <summary>0-based monitor index to record; -1 captures all monitors combined.</summary>
+    public int MonitorIndex { get; set; } = 0;
     public VideoEncoderPreference EncoderPreference { get; set; } = VideoEncoderPreference.Auto;
     public CaptureBackend CaptureBackend { get; set; } = CaptureBackend.GdiGrab;
     public VideoQualityPreset QualityPreset { get; set; } = VideoQualityPreset.Balanced;

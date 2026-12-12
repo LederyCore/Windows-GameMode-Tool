@@ -32,13 +32,30 @@ public class FfmpegAndStoresTests
             AudioDeviceName = "Stereo Mix"
         };
 
-        var args = FfmpegCommandBuilder.BuildRecordingArguments(options, @"C:\Videos\clip.mp4", "h264_nvenc");
+        var region = new MonitorCaptureRegion(1, 2560, 0, 1920, 1080);
+        var args = FfmpegCommandBuilder.BuildRecordingArguments(options, @"C:\Videos\clip.mp4", "h264_nvenc", region);
 
-        Assert.Contains("ddagrab=framerate=60:draw_mouse=1", args);
+        Assert.Contains("ddagrab=output_idx=1:framerate=60:draw_mouse=1", args);
         Assert.Contains("-c:v h264_nvenc", args);
         Assert.Contains("-i audio=Stereo Mix", args);
         Assert.Contains("-c:a aac", args);
         Assert.Contains("\"C:\\Videos\\clip.mp4\"", args);
+    }
+
+    [Fact]
+    public void BuildRecordingArguments_AppliesMonitorOffsetAndEvenVideoSizeForGdiGrab()
+    {
+        var options = new RecordingOptions
+        {
+            CaptureBackend = CaptureBackend.GdiGrab,
+            FrameRate = 60,
+            DrawMouseCursor = true
+        };
+
+        var region = new MonitorCaptureRegion(1, 2560, 0, 1921, 1081);
+        var args = FfmpegCommandBuilder.BuildRecordingArguments(options, @"C:\Videos\mon2.mp4", "h264_nvenc", region);
+
+        Assert.Contains("-offset_x 2560 -offset_y 0 -video_size 1920x1080 -i desktop", args);
     }
 
     [Fact]
