@@ -41,6 +41,7 @@ public partial class DashboardWindow : Window
     public event EventHandler? ToggleHudRequested;
     public event EventHandler? RefreshSessionsRequested;
     public event EventHandler? ResetHudPositionRequested;
+    public event EventHandler? RestartAsAdminRequested;
     public event EventHandler? SettingsSaved;
     public event EventHandler? ExitRequested;
     public event EventHandler<double>? HudOpacityLiveChanged;
@@ -442,5 +443,6 @@ public partial class DashboardWindow : Window
     private void OnToggleHudClick(object sender, RoutedEventArgs e) => ToggleHudRequested?.Invoke(this, EventArgs.Empty);
     private void OnRefreshSessionsClick(object sender, RoutedEventArgs e) => RefreshSessionsRequested?.Invoke(this, EventArgs.Empty);
     private void OnResetHudPositionClick(object sender, RoutedEventArgs e) => ResetHudPositionRequested?.Invoke(this, EventArgs.Empty);
+    private void OnRestartAsAdminClick(object sender, RoutedEventArgs e) => RestartAsAdminRequested?.Invoke(this, EventArgs.Empty);
     private void OnExitAppClick(object sender, RoutedEventArgs e) => ExitRequested?.Invoke(this, EventArgs.Empty);
 }

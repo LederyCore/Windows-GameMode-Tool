@@ -32,6 +32,9 @@ public sealed class HudViewModel : ObservableObject
     private bool _hasGpuTelemetry;
     private double _currentFps;
     private double _frameTimeMs;
+    private string _fpsEngineStatusText = "초기화 중...";
+    private string _fpsEngineTooltip = "실시간 FPS 카운터 (안티치트 안전 무인젝션 방식)";
+    private bool _canRestartAsAdmin = true;
     private int _detectedAiCount;
     private double _detectedAiMemoryMb;
     private int _savedSessionCount;
@@ -148,6 +151,24 @@ public sealed class HudViewModel : ObservableObject
     public string FpsDisplayText => HudMetricsFormatter.FormatFpsDisplay(CurrentFps, FrameTimeMs, ShowFrameTimeMs);
 
     public string FpsCompactText => HudMetricsFormatter.FormatFpsCompact(CurrentFps);
+
+    public string FpsEngineStatusText
+    {
+        get => _fpsEngineStatusText;
+        set => SetProperty(ref _fpsEngineStatusText, value);
+    }
+
+    public string FpsEngineTooltip
+    {
+        get => _fpsEngineTooltip;
+        set => SetProperty(ref _fpsEngineTooltip, value);
+    }
+
+    public bool CanRestartAsAdmin
+    {
+        get => _canRestartAsAdmin;
+        set => SetProperty(ref _canRestartAsAdmin, value);
+    }
 
     public WpfBrush FpsAccentBrush => CurrentFps switch
     {

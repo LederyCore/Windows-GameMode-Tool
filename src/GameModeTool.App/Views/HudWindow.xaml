@@ -67,7 +67,7 @@
                             Padding="7,3"
                             Margin="0,0,6,0"
                             Visibility="{Binding ShowFpsCounter, Converter={StaticResource BoolToVis}}"
-                            ToolTip="실시간 DWM 프레임 레이트 (안티치트 안전 무인젝션 방식)">
+                            ToolTip="{Binding FpsEngineTooltip}">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Width" Value="144" />

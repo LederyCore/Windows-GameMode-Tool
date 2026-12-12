@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Security.Principal;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -143,13 +145,23 @@ public partial class App : WpfApp
         _monitorTimer.Tick += async (_, _) => await PollSystemAndSessionsAsync();
         _monitorTimer.Start();
 
-        _fpsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
+        _hudViewModel.CanRestartAsAdmin = !IsRunningAsAdministrator();
+        if (_settings.Hud.ShowFpsCounter)
+        {
+            _fpsMonitorService.Start();
+            _hudViewModel.FpsEngineStatusText = _fpsMonitorService.EngineStatusLabel;
+            _hudViewModel.FpsEngineTooltip = _fpsMonitorService.EngineTooltip;
+        }
+
+        _fpsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _fpsTimer.Tick += (_, _) =>
         {
             if (_isShuttingDown || !_settings.Hud.ShowFpsCounter) return;
             var (fps, frameTimeMs, _) = _fpsMonitorService.Sample();
             _hudViewModel.CurrentFps = fps;
             _hudViewModel.FrameTimeMs = frameTimeMs;
+            _hudViewModel.FpsEngineStatusText = _fpsMonitorService.EngineStatusLabel;
+            _hudViewModel.FpsEngineTooltip = _fpsMonitorService.EngineTooltip;
         };
         _fpsTimer.Start();
 
@@ -266,6 +278,7 @@ public partial class App : WpfApp
             _dashboardWindow.ToggleHudRequested += (_, _) => ToggleHudVisibility();
             _dashboardWindow.RefreshSessionsRequested += async (_, _) => await PollSystemAndSessionsAsync();
             _dashboardWindow.ResetHudPositionRequested += (_, _) => _hudWindow.ResetPosition();
+            _dashboardWindow.RestartAsAdminRequested += (_, _) => RestartAsAdministrator();
             _dashboardWindow.HudOpacityLiveChanged += (_, val) => _hudViewModel.HudOpacity = val;
             _dashboardWindow.SettingsSaved += (_, _) => ApplyAndPersistSettings();
             _dashboardWindow.ExitRequested += (_, _) => ExitApplication();
@@ -569,6 +582,7 @@ public partial class App : WpfApp
         }
 
         _hotkeyService.Dispose();
+        _fpsMonitorService.Dispose();
 
         if (_trayIcon is not null)
         {
@@ -585,5 +599,49 @@ public partial class App : WpfApp
         _singleInstanceMutex = null;
 
         Shutdown(0);
+    }
+
+    private static bool IsRunningAsAdministrator()
+    {
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var principal = new WindowsPrincipal(identity);
+            return principal.IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void RestartAsAdministrator()
+    {
+        try
+        {
+            var exePath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exePath))
+                return;
+
+            // Release the single-instance mutex before launching the elevated process so it starts cleanly.
+            try { _singleInstanceMutex?.ReleaseMutex(); } catch { /* ignore */ }
+            _singleInstanceMutex?.Dispose();
+            _singleInstanceMutex = null;
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exePath,
+                UseShellExecute = true,
+                Verb = "runas"
+            });
+
+            ExitApplication();
+        }
+        catch
+        {
+            // User canceled UAC prompt — re-acquire mutex and keep running normally.
+            _singleInstanceMutex = new Mutex(true, @"Global\LederyCore_WindowsGameModeHUD", out _);
+            _hudWindow.ShowToast("관리자 권한 전환이 취소되었습니다 (DXGI FPS 모드로 계속 실행)");
+        }
     }
 }

@@ -12,6 +12,10 @@
         Background="{StaticResource BgDarkBrush}"
         Foreground="{StaticResource TextPrimaryBrush}">
 
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -452,6 +456,24 @@
 
                                 <CheckBox x:Name="StartupCheck" Content="Windows 시작 시 자동 실행 (트레이 최소화)" Margin="0,0,0,10" />
                                 <CheckBox x:Name="MinimizeToTrayCheck" Content="대시보드 닫기 시 종료 대신 트레이로 최소화" Margin="0,0,0,14" />
+
+                                <Border Background="#111C2A" BorderBrush="#1E3A5F" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock FontSize="12" Foreground="#93C5FD" FontWeight="SemiBold">
+                                            <Run Text="FPS 측정 엔진: " />
+                                            <Run Text="{Binding FpsEngineStatusText, Mode=OneWay}" Foreground="#38BDF8" />
+                                        </TextBlock>
+                                        <TextBlock Text="일반 권한에서는 DXGI 출력 프레임을 자동 측정하며, 관리자 권한 실행 시 PresentMon과 동일한 ETW 정밀 모드가 자동 활성화됩니다."
+                                                   TextWrapping="Wrap" FontSize="11" Foreground="#94A3B8" Margin="0,4,0,0" />
+                                        <Button Content="🛡 관리자 권한으로 재실행 (정밀 ETW FPS)"
+                                                Click="OnRestartAsAdminClick"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                HorizontalAlignment="Left"
+                                                Padding="10,5"
+                                                Margin="0,8,0,0"
+                                                Visibility="{Binding CanRestartAsAdmin, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                </Border>
 
                                 <Button Content="HUD 위치 기본값으로 초기화" Click="OnResetHudPositionClick" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" />
                             </StackPanel>
